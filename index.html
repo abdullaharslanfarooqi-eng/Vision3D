@@ -64,6 +64,8 @@ ol.toc{padding-left:24px}ol.toc li{cursor:pointer;padding:5px 6px;border-radius:
 #nav #nstart{font-size:9px!important}
 #nav .sep{height:12px!important}
 #nav .steps span{width:5px!important;height:5px!important}
+#attract{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(11,47,79,.72);color:#fff;font-size:13px;padding:5px 14px;border-radius:14px;opacity:0;transition:opacity .6s;pointer-events:none;z-index:20}
+#attract.on{opacity:1}
 </style></head><body>
 <div id="v"></div>
 
@@ -1794,6 +1796,12 @@ let HOV=-1;renderer.domElement.addEventListener('pointermove',e=>{if(active!==S.
 function showInfo(inf,x,y){const d=document.getElementById('info');d.innerHTML=`<b>${inf.title}</b><div>${inf.body}</div>`;d.style.display='block';d.style.left=Math.min(x+16,innerWidth-d.offsetWidth-470)+'px';d.style.top=Math.min(y+16,innerHeight-d.offsetHeight-100)+'px'}
 function hideInfo(){document.getElementById('info').style.display='none'}
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();nextStep()}if(e.key==='ArrowLeft'||e.key==='PageUp')prevStep();if(e.key==='Escape'||e.key==='Home')booth()});
+// ===== attract mode: plays the tour by itself when nobody touches the screen
+{let idle=0,attract=false,tick=0;const IDLE=60,STEP=9;const badge=document.createElement('div');badge.id='attract';badge.textContent='Touch anywhere to explore';document.body.appendChild(badge);
+ const wake=e=>{idle=0;if(attract){attract=false;badge.classList.remove('on');e.stopPropagation();e.preventDefault();booth()}};
+ ['pointerdown','wheel','keydown','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:false}));addEventListener('pointermove',()=>{if(!attract)idle=0},{passive:true});
+ setInterval(()=>{idle++;if(!attract&&idle>=IDLE){attract=true;tick=0;badge.classList.add('on');booth();}else if(attract&&++tick>=STEP){tick=0;nextStep()}},1000);
+ window.__attract=()=>{idle=IDLE}}
 addEventListener('resize',()=>{vo();renderer.setSize(innerWidth,innerHeight);lr.setSize(innerWidth,innerHeight)});
 ctl.enablePan=true;ctl.screenSpacePanning=false;ctl.panSpeed=0.9;ctl.rotateSpeed=0.6;ctl.zoomSpeed=0.7;ctl.addEventListener('change',()=>{if(active!==S.booth)return;const t=ctl.target,cx=Math.max(-240,Math.min(240,t.x)),cz=Math.max(-120,Math.min(130,t.z));if(cx!==t.x||cz!==t.z){const dx=cx-t.x,dz=cz-t.z;t.x=cx;t.z=cz;cam.position.x+=dx;cam.position.z+=dz}});
 booth(true);
