@@ -1801,7 +1801,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='Pa
  const KEYS=()=>{const T=new THREE.Vector3(...FRONT[1]),sp=new THREE.Spherical().setFromVector3(new THREE.Vector3(...FRONT[0]).sub(T));const a=sp.theta,p=sp.phi,r=sp.radius;
   const F={az:a,ph:p+0.08,r:r*1.0,t:[T.x,T.y+8,T.z]},F0={az:a,ph:p,r:r,t:[T.x,T.y,T.z]},S=(d)=>({az:a+d*1.2,ph:p-0.05,r:r*1.12,t:[0,135,0]});
   KEYS.F0=F0;KEYS.F=F;return [[F,4],[S(1),3],[F,3],[S(-1),3],[F,3],{az:a,ph:0.62,r:r*0.95,t:[0,84,10]},{az:a,ph:0.06,r:440,t:[0,84,0]}].map((k,i)=>Array.isArray(k)?k:[k,i==5?2:4])};
- let K=null;const ease=x=>x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,MOVE=11,LEAD=3;
+ let K=null;const ease=x=>(1-Math.cos(Math.PI*x))/2,MOVE=18,LEAD=4;
  const at=t=>{if(!K)K=KEYS();const seq=K.concat([K[0]]);let tt=t;for(let i=0;i<seq.length-1;i++){const [A,ha]=seq[i],[B]=seq[i+1];if(tt<ha)return A;tt-=ha;if(tt<MOVE){const e=ease(tt/MOVE);let da=B.az-A.az;return{az:A.az+da*e,ph:A.ph+(B.ph-A.ph)*e,r:A.r+(B.r-A.r)*e,t:A.t.map((v,j)=>v+(B.t[j]-v)*e)}}tt-=MOVE}return null};
  const total=()=>{if(!K)K=KEYS();return K.reduce((s,[,h])=>s+h+MOVE,0)};
  const sway=now=>{if(!attract)return;const t1=(now-t0)/1000;let c;if(t1<LEAD){if(!K)K=KEYS();const A=KEYS.F0,B=KEYS.F,e=ease(t1/LEAD);c={az:A.az,ph:A.ph+(B.ph-A.ph)*e,r:A.r+(B.r-A.r)*e,t:A.t.map((v,j)=>v+(B.t[j]-v)*e)}}else{const t=(t1-LEAD)%total();c=at(t)||K[0][0]}const T=new THREE.Vector3(...c.t);const sp=new THREE.Spherical(c.r,Math.max(0.05,c.ph),c.az);cam.position.setFromSpherical(sp).add(T);ctl.target.copy(T);cam.lookAt(T);ctl.update();requestAnimationFrame(sway)};
