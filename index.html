@@ -1753,10 +1753,10 @@ function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,
  setCard(`<h2>Explore the project</h2><p>Every part of the project is a small 3D model on the board. <b>Click a model</b> to see it bigger. <b>Click the board</b> to walk there.</p><p class="tip"><b>Move sideways:</b> hold <b>Shift</b> and drag (or right-click and drag). Drag to turn, scroll to zoom.</p><ol class="toc">${SEC.map((s,i)=>`<li data-s="${i}">${s.t}</li>`).join('')}</ol>`,false);card.querySelectorAll('[data-s]').forEach(li=>li.onclick=()=>focusMod(+li.dataset.s));
  nav.innerHTML=`<button id="nfront" title="Front view">⌂</button><button id="nbird" title="View from above">⬆</button><button id="nstart" title="Tour every part">Tour ›</button>${TOOLS}`;
  document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=40;ctl.maxDistance=900};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=40;ctl.maxDistance=900};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
-const TOOLS=`<span class="sep"></span><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
+const TOOLS=`<span class="sep"></span><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
 function setCard(html,show){card.innerHTML=`<button id="cclose" title="Hide">×</button>`+html;document.getElementById('cclose').onclick=()=>showCard(false);if(show!==undefined)showCard(show)}
 function showCard(v){card.classList.toggle('hide',!v);vo()}
-function wireTools(){document.getElementById('ninfo').onclick=()=>showCard(card.classList.contains('hide'));document.getElementById('nfull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}}
+function wireTools(){document.getElementById('nlive').onclick=e=>{e.stopPropagation();setTimeout(()=>window.__live(),0)};document.getElementById('ninfo').onclick=()=>showCard(card.classList.contains('hide'));document.getElementById('nfull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}}
 function unfocus(){FOC=-1;MOD.forEach(m=>{m.ts=1;m.tl=0;m.lab.element.classList.remove('hot')})}
 function focusMod(i){unfocus();FOC=i;const m=MOD[i];if(i!==8){m.ts=1.6;m.tl=5}m.lab.element.classList.add('hot');
  const c=i===8?new THREE.Vector3(...(p=>[p[0],BTOP+6,p[1]])(toB(...LOOPPOS[3]))):m.base.clone().add(new THREE.Vector3(0,m.h*0.8+5,0));const d=i===8?120:70+m.h*1.8;
@@ -1803,8 +1803,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='Pa
   const k=Math.min(1,t/3);const np=new THREE.Vector3().setFromSpherical(sp).add(T);cam.position.lerp(np,k*0.08+(k>=1?0.92:0));ctl.target.copy(T);ctl.update();requestAnimationFrame(sway)};
  const wake=e=>{idle=0;if(attract){attract=false;badge.classList.remove('on');e.stopPropagation();e.preventDefault();booth()}};
  ['pointerdown','wheel','keydown','touchstart'].forEach(t=>addEventListener(t,wake,{capture:true,passive:false}));addEventListener('pointermove',()=>{if(!attract)idle=0},{passive:true});
- setInterval(()=>{idle++;if(!attract&&idle>=IDLE){booth(true);attract=true;badge.classList.add('on');t0=performance.now();requestAnimationFrame(sway)}},1000);
- window.__attract=()=>{idle=IDLE}}
+ window.__live=()=>{booth(true);attract=true;t0=performance.now();requestAnimationFrame(sway)};window.__attract=window.__live}
 addEventListener('resize',()=>{vo();renderer.setSize(innerWidth,innerHeight);lr.setSize(innerWidth,innerHeight)});
 ctl.enablePan=true;ctl.screenSpacePanning=false;ctl.panSpeed=0.9;ctl.rotateSpeed=0.6;ctl.zoomSpeed=0.7;ctl.addEventListener('change',()=>{if(active!==S.booth)return;const t=ctl.target,cx=Math.max(-240,Math.min(240,t.x)),cz=Math.max(-120,Math.min(130,t.z));if(cx!==t.x||cz!==t.z){const dx=cx-t.x,dz=cz-t.z;t.x=cx;t.z=cz;cam.position.x+=dx;cam.position.z+=dz}});
 booth(true);
