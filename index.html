@@ -69,6 +69,7 @@ ol.toc{padding-left:24px}ol.toc li{cursor:pointer;padding:5px 6px;border-radius:
 .behind .lab{opacity:0!important;pointer-events:none!important;transition:opacity .3s}
 .lab.place2{background:rgba(255,255,255,.85)!important;padding:1px 7px!important;border-radius:8px!important;font-size:11px!important;color:#343a40!important;box-shadow:none!important}
 .lab.place2 .pl{font-weight:600}
+#satcred{position:fixed;left:10px;bottom:8px;font-size:10px;color:#495057;opacity:.7;display:none;z-index:15}.bg-sat #satcred{display:block}
 </style></head><body>
 <div id="v"></div>
 
@@ -1782,6 +1783,7 @@ function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,
  setCard(`<h2>Explore the project</h2><p>Every part of the project is a small 3D model on the board. <b>Click a model</b> to see it bigger. <b>Click the board</b> to walk there.</p><p class="tip"><b>Move sideways:</b> hold <b>Shift</b> and drag (or right-click and drag). Drag to turn, scroll to zoom.</p><ol class="toc">${SEC.map((s,i)=>`<li data-s="${i}">${s.t}</li>`).join('')}</ol>`,false);card.querySelectorAll('[data-s]').forEach(li=>li.onclick=()=>focusMod(+li.dataset.s));
  nav.innerHTML=`<button id="nfront" title="Front view">⌂</button><button id="nbird" title="View from above">⬆</button><button id="nstart" title="Tour every part">Tour ›</button>${TOOLS}`;
  document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=40;ctl.maxDistance=900};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=40;ctl.maxDistance=900};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
+{const d=document.createElement('div');d.id='satcred';d.textContent='Satellite imagery: Google Earth · Image © 2026 Airbus';document.body.appendChild(d)}
 let bgMode='fields';function setBG(m){bgMode=m;BO.ground.material.map=BG.tex[m];BO.ground.material.needsUpdate=true;for(const k of ['fields','sat','map'])BG[k].forEach(o=>o.visible=(k===m));document.body.classList.toggle('bg-sat',m==='sat');document.body.classList.toggle('bg-map',m==='map')}
 const TOOLS=`<span class="sep"></span><button id="nbg" title="Change background: fields / satellite / map">▦</button><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
 function setCard(html,show){card.innerHTML=`<button id="cclose" title="Hide">×</button>`+html;document.getElementById('cclose').onclick=()=>showCard(false);if(show!==undefined)showCard(show)}
