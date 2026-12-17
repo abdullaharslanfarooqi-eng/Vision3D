@@ -98,7 +98,7 @@ body.night .lab.rv,body.night .lab.place2 .pl{opacity:.9}
 <div id="v"></div>
 
 <div id="card" class="hide"></div><div id="info"></div><div id="nav"></div><div id="fade"></div>
-<div id="nogl"><div><b>3D cannot start here.</b><br>Open this file in Google Chrome on a computer (right-click → Open With → Google Chrome).</div></div>
+<div id="nogl"><div><b>3D cannot start on this browser.</b><br>On a phone: open the link in <b>Safari</b> or <b>Chrome</b> (tap the link that appears, do not view it inside the camera or a QR-scanner app).<br>On a computer: open it in Google Chrome.<br><small class="why" style="opacity:.6"></small></div></div>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -1352,8 +1352,10 @@ body.night .lab.rv,body.night .lab.place2 .pl{opacity:.9}
 <script>(function(){
 'use strict';
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});}catch(e){document.getElementById('nogl').style.display='flex';return}
-renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);
+const MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent));let glErr='';
+for(const o of [{antialias:!MOB,logarithmicDepthBuffer:true},{antialias:false,logarithmicDepthBuffer:true,powerPreference:'low-power'},{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}]){try{renderer=new THREE.WebGLRenderer(o);break}catch(e){glErr=e&&e.message||String(e)}}
+if(!renderer){const n=document.getElementById('nogl');n.querySelector('.why').textContent=glErr;n.style.display='flex';return}
+renderer.setPixelRatio(Math.min(MOB?1.5:2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 document.getElementById('v').appendChild(renderer.domElement);
@@ -1372,7 +1374,7 @@ const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughn
 // ---------- scenes
 function makeScene(bg,fogFar){const s=new THREE.Scene();s.background=new THREE.Color(bg);if(fogFar)s.fog=new THREE.Fog(bg,fogFar*0.45,fogFar);
  const hemi=new THREE.HemisphereLight(0xeaf4ff,0x8a8f7a,0.62);s.add(hemi);
- const sun=new THREE.DirectionalLight(0xfff4e0,1.05);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.4;s.add(sun);s.add(sun.target);
+ const sun=new THREE.DirectionalLight(0xfff4e0,1.05);sun.castShadow=true;sun.shadow.mapSize.set(MOB?2048:4096,MOB?2048:4096);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.4;s.add(sun);s.add(sun.target);
  return {scene:s,sun,hemi,labels:[],pick:[],layers:{}}}
 const S={map:makeScene(0xcfe0ee,2600),loop:makeScene(0xcfe0ee,1700),globe:makeScene(0x0d1b2a,0),sine:makeScene(0xe9eff5,1400)};
 S.globe.hemi.intensity=0.5;S.globe.sun.intensity=1.1;
@@ -1824,16 +1826,17 @@ function camTo(c,instant){const p1=new THREE.Vector3(...c[0]),t1=new THREE.Vecto
  if(instant){cam.position.copy(p1);ctl.target.copy(t1);camAnim=null}else camAnim={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:performance.now()};HOME=c}
 let HOME=null;
 let FOC=-1;
+function MAXD(){return Math.max(900,Math.hypot(FRONT[0][0]-FRONT[1][0],FRONT[0][1]-FRONT[1][1],FRONT[0][2]-FRONT[1][2])*1.3)}
 function fitFront(){const P=[];for(const sx of [-1,1]){P.push([sx*232,0,110],[sx*232,84,-100],[sx*84,331,-106],[sx*232,80,100])}
  const c=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,1,5000);const dir=new THREE.Vector3(0,0.30,1).normalize();let ty=150,d=600;const v=new THREE.Vector3();
  const ext=()=>{c.position.set(0,ty,0).addScaledVector(dir,d);c.lookAt(0,ty,0);c.updateMatrixWorld();let x0=9,x1=-9,y0=9,y1=-9;P.forEach(p=>{v.set(...p).project(c);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)});return [x0,x1,y0,y1]};
  for(let k=0;k<40;k++){const [x0,x1,y0,y1]=ext();const sp=Math.max((x1-x0)/1.94,(y1-y0)/1.9);d*=Math.pow(sp,0.8);const my=(y0+y1)/2;ty+=my*d*0.35}
  FRONT[0]=[c.position.x,c.position.y,c.position.z];FRONT[1]=[0,ty,0]}
 fitFront();addEventListener('resize',()=>{fitFront();if(cs<0&&!document.querySelector('.lab.mod.hot'))camTo(FRONT,true)});
-function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,instant);ctl.minDistance=MD(40);ctl.maxDistance=900;ctl.maxPolarAngle=Math.PI*0.47;unfocus();
+function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,instant);ctl.minDistance=MD(40);ctl.maxDistance=MAXD();ctl.maxPolarAngle=Math.PI*0.47;unfocus();
  setCard(`<h2>Explore the project</h2><p>Every part of the project is a small 3D model on the board. <b>Click a model</b> to see it bigger. <b>Click the board</b> to walk there.</p><p class="tip"><b>Move sideways:</b> hold <b>Shift</b> and drag (or right-click and drag). Drag to turn, scroll to zoom.</p><ol class="toc">${SEC.map((s,i)=>`<li data-s="${i}">${s.t}</li>`).join('')}</ol>`,false);card.querySelectorAll('[data-s]').forEach(li=>li.onclick=()=>focusMod(+li.dataset.s));
  nav.innerHTML=`<button id="nfront" title="Front view">⌂</button><button id="nbird" title="View from above">⬆</button><button id="nstart" title="Tour every part">Tour ›</button>${TOOLS}`;
- document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=MD(40);ctl.maxDistance=900};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=900};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
+ document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=MD(40);ctl.maxDistance=MAXD()};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=MAXD()};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
 {const d=document.createElement('div');d.id='satcred';d.textContent='Satellite imagery: Google Earth · Image © 2026 Airbus';document.body.appendChild(d)}
 let DEEP=false;function MD(v){return DEEP?1.5:v}
 let bgMode='fields';function setBG(m){bgMode=m;BO.ground.material.map=BG.tex[m];BO.ground.material.needsUpdate=true;for(const k of ['fields','sat','map'])BG[k].forEach(o=>o.visible=(k===m));document.body.classList.toggle('bg-sat',m==='sat');document.body.classList.toggle('bg-map',m==='map')}
@@ -1869,9 +1872,9 @@ addEventListener('pointerdown',()=>{if(INTRO)endIntro()},{capture:true});
 function unfocus(){if(PLA||FOC===6){PLA=null;platYear(2025.2)}FOC=-1;MOD.forEach(m=>{m.ts=1;m.tl=0;m.lab.element.classList.remove('hot')})}
 function focusMod(i){unfocus();FOC=i;const m=MOD[i];if(i===6)playOxbow();if(i!==8){m.ts=1.6;m.tl=5}m.lab.element.classList.add('hot');
  const c=i===8?new THREE.Vector3(...(p=>[p[0],BTOP+6,p[1]])(toB(...LOOPPOS[3]))):m.base.clone().add(new THREE.Vector3(0,m.h*0.8+5,0));const d=i===8?120:70+m.h*1.8;
- const p=c.clone().add(new THREE.Vector3(c.x*-0.15,d*0.62,d*0.8));camTo([[p.x,p.y,p.z],[c.x,c.y,c.z]]);ctl.minDistance=MD(30);ctl.maxDistance=900;
+ const p=c.clone().add(new THREE.Vector3(c.x*-0.15,d*0.62,d*0.8));camTo([[p.x,p.y,p.z],[c.x,c.y,c.z]]);ctl.minDistance=MD(30);ctl.maxDistance=MAXD();
  setCard(`<div class="num">Part ${i+1} of ${SEC.length}</div><h2>${SEC[i].t}</h2>${DET[i]}<div class="row"><button class="big" id="enter">▶ Open in 3D</button><button id="back">← Whole board</button></div>`,true);
- document.getElementById('enter').onclick=()=>openSec(i);document.getElementById('back').onclick=()=>{unfocus();showCard(false);camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=900}}
+ document.getElementById('enter').onclick=()=>openSec(i);document.getElementById('back').onclick=()=>{unfocus();showCard(false);camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=MAXD()}}
 function openSec(i){const f=document.getElementById('fade');f.style.opacity=1;setTimeout(()=>{cs=i;go(0,true);setTimeout(()=>f.style.opacity=0,80)},380)}
 function go(k,instant){const s=SEC[cs];cst=Math.max(0,Math.min(s.steps.length-1,k));const st=s.steps[cst];playing=false;const prev=active;
  showScene(st.sc);if(st.sc!=='booth')setLayers(active,st.L||{});if(st.sc==='loop')buildLoop(st.year||2025.2);if(st.sine){omegaDeg=98}
@@ -1897,7 +1900,7 @@ function hits(e,list){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*
 const MODMESH=[];BO.scene.traverse(o=>{if(o.isMesh&&o.userData.sec!==undefined)MODMESH.push(o)});const WALK=[BO.ground];
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
  if(active===S.booth){const h=hits(e,MODMESH.concat(WALK));if(!h)return;if(h.object.userData.sec!==undefined){focusMod(h.object.userData.sec);return}
-  unfocus();const off=cam.position.clone().sub(ctl.target);const L=Math.max(110,Math.min(260,off.length()));off.setLength(L);const t=h.point.clone();const p=t.clone().add(off);camTo([[p.x,p.y,p.z],[t.x,t.y,t.z]]);ctl.minDistance=MD(40);ctl.maxDistance=900;return}
+  unfocus();const off=cam.position.clone().sub(ctl.target);const L=Math.max(110,Math.min(260,off.length()));off.setLength(L);const t=h.point.clone();const p=t.clone().add(off);camTo([[p.x,p.y,p.z],[t.x,t.y,t.z]]);ctl.minDistance=MD(40);ctl.maxDistance=MAXD();return}
  const vis=active.pick.filter(m=>{let p=m;while(p){if(p.visible===false)return false;p=p.parent}return true});const h=hits(e,vis);if(h)showInfo(h.object.userData.info,e.clientX,e.clientY);else hideInfo()});
 let HOV=-1;renderer.domElement.addEventListener('pointermove',e=>{if(active!==S.booth){renderer.domElement.style.cursor='';return}const h=hits(e,MODMESH.concat(WALK));const i=h&&h.object.userData.sec!==undefined?h.object.userData.sec:-1;
  if(i!==HOV){if(HOV>=0&&HOV!==FOC){MOD[HOV].lab.element.classList.remove('hot');if(HOV!==8)MOD[HOV].ts=1}HOV=i;if(i>=0&&i!==FOC){MOD[i].lab.element.classList.add('hot');if(i!==8)MOD[i].ts=1.15}}
@@ -2004,23 +2007,26 @@ const MCOL=0xd6336c,MNAV=0x0b2f4f,NM={Ping:'Ping',Nan:'Nan',ChaoPhraya:'Chao Phr
 function msClear(all){while(MSR.g.children.length){const o=MSR.g.children.pop();if(o.geometry)o.geometry.dispose()}if(MSR.lab){MSR.lab.parent&&MSR.lab.parent.remove(MSR.lab);MSR.lab=null}if(all)MSR.a=null}
 function pin(x,z,t){const g=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,6,10),std(MNAV));st.position.y=3;const hd=new THREE.Mesh(new THREE.SphereGeometry(1.1,18,12),std(MCOL,{roughness:0.4}));hd.position.y=6.4;g.add(st,hd);g.position.set(x,BTOP,z);MSR.g.add(g);
  const d=document.createElement('div');d.className='lab mpin';d.textContent=t;const o=new THREE.CSS2DObject(d);o.position.set(0,9.6,0);g.add(o)}
-function nearestRiver(x,z){let best=null;for(const k in BO.rv){const p=BO.rv[k].p;for(let i=0;i<p.length;i++){const d=Math.hypot(p[i][0]-x,p[i][1]-z);if(!best||d<best.d)best={k,i,d}}}return best}
+const MR={};for(const k in DATA.paths){const W=DATA.paths[k].map(q=>[q[0]-348,q[1]-520]);const n0=W.length;const e=(DATA.ext[k]||[]).map(q=>[q[0]-348,q[1]-520]);
+ for(let i=1;i<e.length;i++){const a=e[i-1],b=e[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.max(1,Math.round(L/1.5));for(let t=1;t<=m;t++)W.push([a[0]+(b[0]-a[0])*t/m,a[1]+(b[1]-a[1])*t/m])}
+ const hx=BW/2-0.3,hz=BD/2-0.3;let P=W.map(q=>toB(q[0],q[1]));let n=P.findIndex((q,i)=>i>=n0&&(Math.abs(q[0])>hx||Math.abs(q[1])>hz));if(n<0)n=P.length;MR[k]={W:W.slice(0,n),P:P.slice(0,n),n0}}
+function nearestRiver(x,z){let best=null;for(const k in MR){const p=MR[k].P;for(let i=0;i<p.length;i++){const d=Math.hypot(p[i][0]-x,p[i][1]-z);if(!best||d<best.d)best={k,i,d}}}return best}
 function msInfo(h){const e=document.getElementById('mres');if(e)e.innerHTML=h}
-function msClick(x,z){const n=nearestRiver(x,z);if(!n||n.d>7){msInfo('<span class="warn">Click closer to a river.</span>');return}const p=BO.rv[n.k].p;
+function msClick(x,z){const n=nearestRiver(x,z);if(!n||n.d>7){msInfo('<span class="warn">Click closer to a river.</span>');return}const p=MR[n.k].P;
  if(!MSR.a||MSR.done){msClear(true);MSR.done=false;MSR.a=n;pin(p[n.i][0],p[n.i][1],'A');msInfo(`Point A on the <b>${NM[n.k]}</b>. Now click point B further along the same river.`);return}
  if(n.k!==MSR.a.k){msInfo(`<span class="warn">Point B must be on the ${NM[MSR.a.k]} too.</span>`);return}
  let i=Math.min(MSR.a.i,n.i),j=Math.max(MSR.a.i,n.i);if(j-i<3){msInfo('<span class="warn">Pick point B a bit further away.</span>');return}
- pin(p[n.i][0],p[n.i][1],'B');MSR.done=true;const W=RIV[n.k];let L=0;for(let q=i+1;q<=j;q++)L+=Math.hypot(W[q][0]-W[q-1][0],W[q][1]-W[q-1][1]);const D=Math.hypot(W[j][0]-W[i][0],W[j][1]-W[i][1]);L*=KM;const Dk=D*KM,Sv=L/Dk;
+ pin(p[n.i][0],p[n.i][1],'B');MSR.done=true;const W=MR[n.k].W;let L=0;for(let q=i+1;q<=j;q++)L+=Math.hypot(W[q][0]-W[q-1][0],W[q][1]-W[q-1][1]);const D=Math.hypot(W[j][0]-W[i][0],W[j][1]-W[i][1]);L*=KM;const Dk=D*KM,Sv=L/Dk;
  const seg=p.slice(i,j+1);MSR.g.add(new THREE.Mesh(ribbon(seg,BO.rv[n.k].w*0.55,BTOP+0.32),new THREE.MeshBasicMaterial({color:MCOL,toneMapped:false})));
  const A=p[i],B=p[j],len=Math.hypot(B[0]-A[0],B[1]-A[1]);for(let t=0;t<len;t+=2.2){const t2=Math.min(len,t+1.3);MSR.g.add(new THREE.Mesh(ribbon([[A[0]+(B[0]-A[0])*t/len,A[1]+(B[1]-A[1])*t/len],[A[0]+(B[0]-A[0])*t2/len,A[1]+(B[1]-A[1])*t2/len]],0.55,BTOP+0.4),new THREE.MeshBasicMaterial({color:MNAV})))}
  const kind=Sv<1.05?'almost straight':Sv<1.5?'sinuous':'meandering';
  const d=document.createElement('div');d.className='lab mres';d.innerHTML=`<b>S = ${Sv.toFixed(2)}</b><span>${kind}</span>`;MSR.lab=new THREE.CSS2DObject(d);MSR.lab.position.set((A[0]+B[0])/2,BTOP+5,(A[1]+B[1])/2);BO.scene.add(MSR.lab);
  msInfo(`<table><tr><td><span class="sw" style="background:#d6336c"></span>Along the river</td><td>L = <b>${L.toFixed(2)} km</b></td></tr><tr><td><span class="sw dash"></span>Straight line</td><td>D = <b>${Dk.toFixed(2)} km</b></td></tr></table>
- <div class="eq">S = L ÷ D = ${L.toFixed(2)} ÷ ${Dk.toFixed(2)} = <b>${Sv.toFixed(2)}</b></div><div>This part of the ${NM[n.k]} is <b>${kind}</b> (straight &lt; 1.05 · sinuous 1.05–1.5 · meandering ≥ 1.5). Click again to start a new measurement.</div>`)}
+ <div class="eq">S = L ÷ D = ${L.toFixed(2)} ÷ ${Dk.toFixed(2)} = <b>${Sv.toFixed(2)}</b></div><div>This part of the ${NM[n.k]} is <b>${kind}</b> (straight &lt; 1.05 · sinuous 1.05–1.5 · meandering ≥ 1.5). Click again to start a new measurement.</div>${j>=MR[n.k].n0?'<div class="note">Part of this stretch was traced by eye from the satellite image, so the value is approximate.</div>':''}`)}
 function measOn(){msClear(true);fxPanel(`<h4>Measure a river yourself</h4><div class="sub">Click point A, then point B on the same river.</div><div id="mres">Try the Nan: it has the biggest bends.</div>`);MSR.cam={r:ctl.enableRotate,p:ctl.enablePan};ctl.enableRotate=false;ctl.enablePan=false;camTo([[0,MTOP(),0.01],[0,84,0]]);document.body.classList.add('measuring')}
 function MTOP(){const f=cam.fov*Math.PI/360,a=innerWidth/innerHeight;return 84+Math.max((BD/2+8)/Math.tan(f),(BW/2+8)/(Math.tan(f)*a))}
 function measOff(){msClear(true);MSR.hov.visible=false;if(MSR.cam){ctl.enableRotate=MSR.cam.r;ctl.enablePan=MSR.cam.p;MSR.cam=null}document.body.classList.remove('measuring')}
-{renderer.domElement.addEventListener('pointermove',e=>{if(FXM!=='measure')return;const h=hits(e,[BO.ground]);const n=h&&nearestRiver(h.point.x,h.point.z);if(n&&n.d<=7){const q=BO.rv[n.k].p[n.i];MSR.hov.position.set(q[0],BTOP+0.5,q[1]);MSR.hov.visible=true;renderer.domElement.style.cursor='pointer'}else MSR.hov.visible=false});
+{renderer.domElement.addEventListener('pointermove',e=>{if(FXM!=='measure')return;const h=hits(e,[BO.ground]);const n=h&&nearestRiver(h.point.x,h.point.z);if(n&&n.d<=7){const q=MR[n.k].P[n.i];MSR.hov.position.set(q[0],BTOP+0.5,q[1]);MSR.hov.visible=true;renderer.domElement.style.cursor='pointer'}else MSR.hov.visible=false});
  let dn=null;addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]},true);
  addEventListener('pointerup',e=>{if(FXM!=='measure'||e.target!==renderer.domElement||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;e.stopPropagation();const h=hits(e,[BO.ground]);if(h)msClick(h.point.x,h.point.z)},true)}
 
@@ -2048,13 +2054,14 @@ function setNight(on){nightPrep();NIGHT=on;const sc=BO.scene;
 // ---------- 6. QR code sign on the poster stand
 {const g=new THREE.Group();const card=new THREE.Mesh(new THREE.BoxGeometry(46,62,1.2),std(0xffffff,{roughness:0.7}));g.add(card);
  const qt=new THREE.TextureLoader().load(QR);const q=new THREE.Mesh(new THREE.PlaneGeometry(38,38),new THREE.MeshBasicMaterial({map:qt,toneMapped:false}));q.position.set(0,7,0.65);g.add(q);
- const [c,x]=canvas(460,180);x.fillStyle='#0b2f4f';x.fillRect(0,0,460,180);x.fillStyle='#fff';x.textAlign='center';x.font='bold 54px Segoe UI, Arial';x.fillText('Scan to explore',230,78);x.font='40px Segoe UI, Arial';x.fillStyle='#a5d8ff';x.fillText('the 3D model on your phone',230,140);
+ const [c,x]=canvas(1012,396);x.fillStyle='#0b2f4f';x.fillRect(0,0,1012,396);x.textAlign='center';const fit=(t,sz,bold,col,y)=>{let z=sz;do{x.font=`${bold?'bold ':''}${z}px Arial, Helvetica, sans-serif`;z-=2}while(x.measureText(t).width>900);x.fillStyle=col;x.fillText(t,506,y)};fit('Scan to explore',118,1,'#ffffff',170);fit('the 3D model on your phone',84,0,'#a5d8ff',300);
  const t=new THREE.Mesh(new THREE.PlaneGeometry(46,18),new THREE.MeshBasicMaterial({map:tex(c),toneMapped:false}));t.position.set(0,-22,0.65);g.add(t);
  const arm=new THREE.Mesh(new THREE.BoxGeometry(14,2.5,2.5),std(0x2b3440,{metalness:0.6,roughness:0.35}));arm.position.set(-28,18,-1.5);g.add(arm);
  g.position.set(118,190,-104);g.traverse(o=>{if(o.isMesh)o.castShadow=true});BO.scene.add(g);BO.qr=g}
 window.__fxReady=1;wireFX();
 window.__fx=fxOpen;window.__night=setNight;window.__ms=msClick;window.__flood=v=>{FPLAY=false;floodShow(v)};window.__time=y=>{TPLAY=false;timeShow(y)};
 window.__c=cam;
+window.__MR=MR;
 
 booth(true);setTimeout(startIntro,300);
 let last=performance.now();
