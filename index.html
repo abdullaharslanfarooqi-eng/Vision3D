@@ -1999,6 +1999,7 @@ let fAcc=0;FXT.push(dt=>{if(FXM!=='flood'||!FPLAY)return;fAcc+=dt;if(fAcc<0.05)r
 
 // ---------- 3. MEASURE: click two points on a river → L, D and sinuosity
 const MSR={g:new THREE.Group(),a:null};BO.scene.add(MSR.g);
+MSR.hov=new THREE.Mesh(new THREE.RingGeometry(1.1,1.9,28),new THREE.MeshBasicMaterial({color:0xd6336c,toneMapped:false,transparent:true,opacity:0.9,depthWrite:false}));MSR.hov.rotation.x=-Math.PI/2;MSR.hov.visible=false;MSR.hov.renderOrder=6;BO.scene.add(MSR.hov);
 const MCOL=0xd6336c,MNAV=0x0b2f4f,NM={Ping:'Ping',Nan:'Nan',ChaoPhraya:'Chao Phraya'};
 function msClear(all){while(MSR.g.children.length){const o=MSR.g.children.pop();if(o.geometry)o.geometry.dispose()}if(MSR.lab){MSR.lab.parent&&MSR.lab.parent.remove(MSR.lab);MSR.lab=null}if(all)MSR.a=null}
 function pin(x,z,t){const g=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,6,10),std(MNAV));st.position.y=3;const hd=new THREE.Mesh(new THREE.SphereGeometry(1.1,18,12),std(MCOL,{roughness:0.4}));hd.position.y=6.4;g.add(st,hd);g.position.set(x,BTOP,z);MSR.g.add(g);
@@ -2016,9 +2017,11 @@ function msClick(x,z){const n=nearestRiver(x,z);if(!n||n.d>7){msInfo('<span clas
  const d=document.createElement('div');d.className='lab mres';d.innerHTML=`<b>S = ${Sv.toFixed(2)}</b><span>${kind}</span>`;MSR.lab=new THREE.CSS2DObject(d);MSR.lab.position.set((A[0]+B[0])/2,BTOP+5,(A[1]+B[1])/2);BO.scene.add(MSR.lab);
  msInfo(`<table><tr><td><span class="sw" style="background:#d6336c"></span>Along the river</td><td>L = <b>${L.toFixed(2)} km</b></td></tr><tr><td><span class="sw dash"></span>Straight line</td><td>D = <b>${Dk.toFixed(2)} km</b></td></tr></table>
  <div class="eq">S = L ÷ D = ${L.toFixed(2)} ÷ ${Dk.toFixed(2)} = <b>${Sv.toFixed(2)}</b></div><div>This part of the ${NM[n.k]} is <b>${kind}</b> (straight &lt; 1.05 · sinuous 1.05–1.5 · meandering ≥ 1.5). Click again to start a new measurement.</div>`)}
-function measOn(){msClear(true);fxPanel(`<h4>Measure a river yourself</h4><div class="sub">Click point A, then point B on the same river.</div><div id="mres">Try the Nan: it has the biggest bends.</div>`);camTo(BIRD);document.body.classList.add('measuring')}
-function measOff(){msClear(true);document.body.classList.remove('measuring')}
-{let dn=null;addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]},true);
+function measOn(){msClear(true);fxPanel(`<h4>Measure a river yourself</h4><div class="sub">Click point A, then point B on the same river.</div><div id="mres">Try the Nan: it has the biggest bends.</div>`);MSR.cam={r:ctl.enableRotate,p:ctl.enablePan};ctl.enableRotate=false;ctl.enablePan=false;camTo([[0,MTOP(),0.01],[0,84,0]]);document.body.classList.add('measuring')}
+function MTOP(){const f=cam.fov*Math.PI/360,a=innerWidth/innerHeight;return 84+Math.max((BD/2+8)/Math.tan(f),(BW/2+8)/(Math.tan(f)*a))}
+function measOff(){msClear(true);MSR.hov.visible=false;if(MSR.cam){ctl.enableRotate=MSR.cam.r;ctl.enablePan=MSR.cam.p;MSR.cam=null}document.body.classList.remove('measuring')}
+{renderer.domElement.addEventListener('pointermove',e=>{if(FXM!=='measure')return;const h=hits(e,[BO.ground]);const n=h&&nearestRiver(h.point.x,h.point.z);if(n&&n.d<=7){const q=BO.rv[n.k].p[n.i];MSR.hov.position.set(q[0],BTOP+0.5,q[1]);MSR.hov.visible=true;renderer.domElement.style.cursor='pointer'}else MSR.hov.visible=false});
+ let dn=null;addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY]},true);
  addEventListener('pointerup',e=>{if(FXM!=='measure'||e.target!==renderer.domElement||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;e.stopPropagation();const h=hits(e,[BO.ground]);if(h)msClick(h.point.x,h.point.z)},true)}
 
 // ---------- 4. NIGHT
@@ -2051,6 +2054,7 @@ function setNight(on){nightPrep();NIGHT=on;const sc=BO.scene;
  g.position.set(118,190,-104);g.traverse(o=>{if(o.isMesh)o.castShadow=true});BO.scene.add(g);BO.qr=g}
 window.__fxReady=1;wireFX();
 window.__fx=fxOpen;window.__night=setNight;window.__ms=msClick;window.__flood=v=>{FPLAY=false;floodShow(v)};window.__time=y=>{TPLAY=false;timeShow(y)};
+window.__c=cam;
 
 booth(true);setTimeout(startIntro,300);
 let last=performance.now();
