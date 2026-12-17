@@ -1603,13 +1603,13 @@ const TOP=84,FRONT=[[0,250,590],[0,140,0]],BIRD=[[0,560,60],[0,84,0]];
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({map:ft,roughness:0.35,metalness:0.05}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;BO.scene.add(fl);
  BO.scene.background=new THREE.Color(0xe4e8ee);BO.scene.fog=new THREE.Fog(0xe4e8ee,1400,2600);
  const wall=std(0xeef0f3,{roughness:0.9}),trim=std(0xc5ccd6,{roughness:0.6});
- const bw=new THREE.Mesh(new THREE.BoxGeometry(1800,640,6),wall);bw.position.set(0,320,-520);bw.receiveShadow=true;BO.scene.add(bw);
- for(const x of [-900,900]){const sw=new THREE.Mesh(new THREE.BoxGeometry(6,640,1400),wall);sw.position.set(x,320,180);sw.receiveShadow=true;BO.scene.add(sw)}
- const sk2=new THREE.Mesh(new THREE.BoxGeometry(1800,14,8),trim);sk2.position.set(0,7,-516);BO.scene.add(sk2);
+ const bw=new THREE.Mesh(new THREE.BoxGeometry(5000,640,6),wall);bw.position.set(0,320,-520);bw.receiveShadow=true;BO.scene.add(bw);
+ 
+ const sk2=new THREE.Mesh(new THREE.BoxGeometry(5000,14,8),trim);sk2.position.set(0,7,-516);BO.scene.add(sk2);
  for(let i=-3;i<=3;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(1800,0.1,0.1),trim);}
  for(const x of [-600,-300,0,300,600]){const lp=new THREE.Mesh(new THREE.BoxGeometry(120,4,24),new THREE.MeshBasicMaterial({color:0xffffff}));lp.position.set(x,630,-100);BO.scene.add(lp)}
  // banner-free wall panels for depth
- for(const x of [-560,560]){const pn=new THREE.Mesh(new THREE.BoxGeometry(320,220,4),std(0xdfe4ea,{roughness:0.8}));pn.position.set(x,260,-514);BO.scene.add(pn)}
+
  BO.scene.add(new THREE.HemisphereLight(0xffffff,0xc8ccd2,0.25));
  const navy=std(0x0b2f4f,{roughness:0.3,metalness:0.15}),metal=std(0x2b3440,{metalness:0.6,roughness:0.35});
  // one display unit: cabinet + back panel on the same frame
