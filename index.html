@@ -1904,7 +1904,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clie
  const vis=active.pick.filter(m=>{let p=m;while(p){if(p.visible===false)return false;p=p.parent}return true});const h=hits(e,vis);if(h)showInfo(h.object.userData.info,e.clientX,e.clientY);else hideInfo()});
 let HOV=-1;renderer.domElement.addEventListener('pointermove',e=>{if(active!==S.booth){renderer.domElement.style.cursor='';return}const h=hits(e,MODMESH.concat(WALK));const i=h&&h.object.userData.sec!==undefined?h.object.userData.sec:-1;
  if(i!==HOV){if(HOV>=0&&HOV!==FOC){MOD[HOV].lab.element.classList.remove('hot');if(HOV!==8)MOD[HOV].ts=1}HOV=i;if(i>=0&&i!==FOC){MOD[i].lab.element.classList.add('hot');if(i!==8)MOD[i].ts=1.15}}
- renderer.domElement.style.cursor=i>=0?'pointer':(h?'crosshair':'grab')});
+ renderer.domElement.style.cursor=i>=0?'pointer':'default'});
 function showInfo(inf,x,y){const d=document.getElementById('info');d.innerHTML=`<b>${inf.title}</b><div>${inf.body}</div>`;d.style.display='block';d.style.left=Math.min(x+16,innerWidth-d.offsetWidth-470)+'px';d.style.top=Math.min(y+16,innerHeight-d.offsetHeight-100)+'px'}
 function hideInfo(){document.getElementById('info').style.display='none'}
 addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();nextStep()}if(e.key==='ArrowLeft'||e.key==='PageUp')prevStep();if(e.key==='Escape'||e.key==='Home')booth()});
@@ -1930,7 +1930,7 @@ const fxp=document.createElement('div');fxp.id='fxp';fxp.className='hide';docume
 let FXM=null,NIGHT=false;
 const KM=39.58/1000; // km per svg unit (calibrated to the traced Ping length, 32.76 km)
 function fxOpen(m){if(active!==S.booth)booth();if(FXM===m){fxClose();return}fxClose();FXM=m;({time:timeOn,flood:floodOn,measure:measOn})[m]();fxp.classList.remove('hide');wireFX()}
-function fxClose(){if(!FXM)return;({time:timeOff,flood:floodOff,measure:measOff})[FXM]();FXM=null;fxp.classList.add('hide');fxp.innerHTML='';wireFX()}
+function fxClose(){if(!FXM)return;({time:timeOff,flood:floodOff,measure:measOff})[FXM]();FXM=null;fxp.classList.add('hide');fxp.innerHTML='';renderer.domElement.style.cursor='';wireFX();if(active===S.booth){camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=MAXD()}}
 function wireFX(){const B={ntime:'time',nflood:'flood',nmeas:'measure'};for(const id in B){const b=document.getElementById(id);if(!b)continue;b.classList.toggle('on',FXM===B[id]);b.onclick=e=>{e.stopPropagation();fxOpen(B[id])}}
  const n=document.getElementById('nnight');if(n){n.classList.toggle('on',NIGHT);n.textContent=NIGHT?'☀':'☾';n.onclick=e=>{e.stopPropagation();setNight(!NIGHT)}}}
 function fxPanel(html){fxp.innerHTML=`<button class="x" title="Close">×</button>`+html;fxp.querySelector('.x').onclick=e=>{e.stopPropagation();fxClose()}}
@@ -2004,7 +2004,7 @@ let fAcc=0;FXT.push(dt=>{if(FXM!=='flood'||!FPLAY)return;fAcc+=dt;if(fAcc<0.05)r
 const MSR={g:new THREE.Group(),a:null};BO.scene.add(MSR.g);
 MSR.hov=new THREE.Mesh(new THREE.RingGeometry(1.1,1.9,28),new THREE.MeshBasicMaterial({color:0xd6336c,toneMapped:false,transparent:true,opacity:0.9,depthWrite:false}));MSR.hov.rotation.x=-Math.PI/2;MSR.hov.visible=false;MSR.hov.renderOrder=6;BO.scene.add(MSR.hov);
 const MCOL=0xd6336c,MNAV=0x0b2f4f,NM={Ping:'Ping',Nan:'Nan',ChaoPhraya:'Chao Phraya'};
-function msClear(all){while(MSR.g.children.length){const o=MSR.g.children.pop();if(o.geometry)o.geometry.dispose()}if(MSR.lab){MSR.lab.parent&&MSR.lab.parent.remove(MSR.lab);MSR.lab=null}if(all)MSR.a=null}
+function msClear(all){while(MSR.g.children.length){const o=MSR.g.children.pop();o.traverse(c=>{if(c.element&&c.element.parentNode)c.element.parentNode.removeChild(c.element);if(c.geometry)c.geometry.dispose()})}if(MSR.lab){MSR.lab.parent&&MSR.lab.parent.remove(MSR.lab);MSR.lab.element.remove();MSR.lab=null}if(all)MSR.a=null}
 function pin(x,z,t){const g=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,6,10),std(MNAV));st.position.y=3;const hd=new THREE.Mesh(new THREE.SphereGeometry(1.1,18,12),std(MCOL,{roughness:0.4}));hd.position.y=6.4;g.add(st,hd);g.position.set(x,BTOP,z);MSR.g.add(g);
  const d=document.createElement('div');d.className='lab mpin';d.textContent=t;const o=new THREE.CSS2DObject(d);o.position.set(0,9.6,0);g.add(o)}
 const MR={};for(const k in DATA.paths){const W=DATA.paths[k].map(q=>[q[0]-348,q[1]-520]);const n0=W.length;const e=(DATA.ext[k]||[]).map(q=>[q[0]-348,q[1]-520]);
