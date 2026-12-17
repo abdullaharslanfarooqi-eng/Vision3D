@@ -70,6 +70,7 @@ ol.toc{padding-left:24px}ol.toc li{cursor:pointer;padding:5px 6px;border-radius:
 .lab.place2{background:rgba(255,255,255,.85)!important;padding:1px 7px!important;border-radius:8px!important;font-size:11px!important;color:#343a40!important;box-shadow:none!important}
 .lab.place2 .pl{font-weight:600}
 #satcred{position:fixed;left:10px;bottom:8px;font-size:10px;color:#495057;opacity:.7;display:none;z-index:15}.bg-sat #satcred{display:block}
+#nav #nzoom.on{background:#0b2f4f!important;color:#fff!important}
 </style></head><body>
 <div id="v"></div>
 
@@ -1639,6 +1640,7 @@ const BG={fields:[],sat:[],map:[]};
  const cf=toB(...conf);const B=[];for(let i=0;i<500;i++){const a=rnd(0,6.28),d=Math.sqrt(RNG())*11;const x=cf[0]+Math.cos(a)*d,z=cf[1]+Math.sin(a)*d;const X=z/MS,Z=-x/MS;if(distToRivers(X,Z)<1.5)continue;B.push([x,z])}
  const bg=new THREE.BoxGeometry(1,1,1);bg.translate(0,0.5,0);const bi=new THREE.InstancedMesh(bg,std(0xffffff),B.length);const cc=new THREE.Color();B.forEach((p,i)=>{o.position.set(p[0],BTOP,p[1]);o.scale.set(rnd(0.4,0.9),rnd(0.4,1.6),rnd(0.4,0.9));o.rotation.y=rnd(0,1.6);o.updateMatrix();bi.setMatrixAt(i,o.matrix);bi.setColorAt(i,cc.set(['#b5553c','#c9c2b4','#8f9aa6','#d9d2c3'][i%4]))});bi.castShadow=true;BO.scene.add(bi);BG.fields.push(bi);
  const nm=(t,col,k,f,dx,dz)=>{const p=RIV[k][Math.floor(f*(RIV[k].length-1))];const b=toB(p[0],p[1]);label(BO,`<b style="color:${col}">${t}</b>`,new THREE.Vector3(b[0]+dx,BTOP+3,b[1]+dz),'lab small rv')};
+ {const cf=toB(...conf);const r=Math.max(WID.Ping,WID.Nan,WID.ChaoPhraya)*MS*1.25;const s1=new THREE.Mesh(new THREE.CircleGeometry(r+0.35,40),std(0xcbb68c,{roughness:1}));s1.rotation.x=-Math.PI/2;s1.position.set(cf[0],BTOP+0.07,cf[1]);const w1=new THREE.Mesh(new THREE.CircleGeometry(r,40),waterMat(0xffffff,2));w1.rotation.x=-Math.PI/2;w1.position.set(cf[0],BTOP+0.13,cf[1]);BO.scene.add(s1,w1);BG.fields.push(s1,w1);const m1=new THREE.Mesh(new THREE.CircleGeometry(r*1.1,40),new THREE.MeshBasicMaterial({color:0x5aa7dc}));m1.rotation.x=-Math.PI/2;m1.position.set(cf[0],BTOP+0.13,cf[1]);BO.scene.add(m1);BG.map.push(m1)}
  nm('Ping','#e8590c','Ping',0.75,0,-8);nm('Nan','#1971c2','Nan',0.42,0,-9);nm('Chao Phraya','#2f9e44','ChaoPhraya',0.85,0,-9);
  DATA.places.forEach(pl=>{const b=toB(pl.p[0]-348,pl.p[1]-520);const dot=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,0.4,16),std(0x343a40));dot.position.set(b[0],BTOP+0.3,b[1]);BO.scene.add(dot);const OFF={'Nakhon Sawan':[-2,17],'Kao Liao':[10,6],'Bueng Boraphet':[0,4]}[pl.t]||[0,0];label(BO,`<span class="pl">${pl.t}</span>`,new THREE.Vector3(b[0]+OFF[0],BTOP+2.2,b[1]+OFF[1]),'lab place2')});
  {const g=new THREE.Group();g.position.set(-212,BTOP+0.3,-80);BO.scene.add(g);const disc=new THREE.Mesh(new THREE.CylinderGeometry(6,6,0.5,40),std(0xffffff,{roughness:0.6}));g.add(disc);
@@ -1774,7 +1776,7 @@ const card=document.getElementById('card'),nav=document.getElementById('nav');
 function setLayers(sc,L){for(const k in sc.layers){if(['river','curve'].includes(k))continue;sc.layers[k].visible=!!(L&&L[k])}refreshLabels(sc)}
 function refreshLabels(sc){sc.labels.forEach(l=>{let p=l.parent,vis=true;while(p&&p!==sc.scene){if(p.visible===false)vis=false;p=p.parent}l.visible=vis})}
 function showScene(name){active=S[name];for(const k in S)if(S[k]!==active)S[k].labels.forEach(l=>l.element.style.display='none');refreshLabels(active)}
-function camTo(c,instant){const p1=new THREE.Vector3(...c[0]),t1=new THREE.Vector3(...c[1]);const d=p1.distanceTo(t1);ctl.minDistance=1.5;ctl.maxDistance=d*1.6;
+function camTo(c,instant){const p1=new THREE.Vector3(...c[0]),t1=new THREE.Vector3(...c[1]);const d=p1.distanceTo(t1);ctl.minDistance=MD(d*0.45);ctl.maxDistance=d*1.6;
  if(instant){cam.position.copy(p1);ctl.target.copy(t1);camAnim=null}else camAnim={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:performance.now()};HOME=c}
 let HOME=null;
 let FOC=-1;
@@ -1784,17 +1786,18 @@ function fitFront(){const P=[];for(const sx of [-1,1]){P.push([sx*232,0,110],[sx
  for(let k=0;k<40;k++){const [x0,x1,y0,y1]=ext();const sp=Math.max((x1-x0)/1.94,(y1-y0)/1.9);d*=Math.pow(sp,0.8);const my=(y0+y1)/2;ty+=my*d*0.35}
  FRONT[0]=[c.position.x,c.position.y,c.position.z];FRONT[1]=[0,ty,0]}
 fitFront();addEventListener('resize',()=>{fitFront();if(cs<0&&!document.querySelector('.lab.mod.hot'))camTo(FRONT,true)});
-function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,instant);ctl.minDistance=1.5;ctl.maxDistance=900;ctl.maxPolarAngle=Math.PI*0.47;unfocus();
+function booth(instant){cs=-1;showScene('booth');setSun(BO,0,0,260);camTo(FRONT,instant);ctl.minDistance=MD(40);ctl.maxDistance=900;ctl.maxPolarAngle=Math.PI*0.47;unfocus();
  setCard(`<h2>Explore the project</h2><p>Every part of the project is a small 3D model on the board. <b>Click a model</b> to see it bigger. <b>Click the board</b> to walk there.</p><p class="tip"><b>Move sideways:</b> hold <b>Shift</b> and drag (or right-click and drag). Drag to turn, scroll to zoom.</p><ol class="toc">${SEC.map((s,i)=>`<li data-s="${i}">${s.t}</li>`).join('')}</ol>`,false);card.querySelectorAll('[data-s]').forEach(li=>li.onclick=()=>focusMod(+li.dataset.s));
  nav.innerHTML=`<button id="nfront" title="Front view">⌂</button><button id="nbird" title="View from above">⬆</button><button id="nstart" title="Tour every part">Tour ›</button>${TOOLS}`;
- document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=1.5;ctl.maxDistance=900};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=1.5;ctl.maxDistance=900};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
+ document.getElementById('nbird').onclick=()=>{unfocus();camTo(BIRD);ctl.minDistance=MD(40);ctl.maxDistance=900};document.getElementById('nfront').onclick=()=>{unfocus();camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=900};document.getElementById('nstart').onclick=()=>openSec(0);wireTools();playing=false}
 {const d=document.createElement('div');d.id='satcred';d.textContent='Satellite imagery: Google Earth · Image © 2026 Airbus';document.body.appendChild(d)}
+let DEEP=false;function MD(v){return DEEP?1.5:v}
 let bgMode='fields';function setBG(m){bgMode=m;BO.ground.material.map=BG.tex[m];BO.ground.material.needsUpdate=true;for(const k of ['fields','sat','map'])BG[k].forEach(o=>o.visible=(k===m));document.body.classList.toggle('bg-sat',m==='sat');document.body.classList.toggle('bg-map',m==='map')}
 setBG('fields');
-const TOOLS=`<span class="sep"></span><button id="nbg" title="Change background: fields / satellite / map">▦</button><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
+const TOOLS=`<span class="sep"></span><button id="nbg" title="Change background: fields / satellite / map">▦</button><button id="nzoom" title="Allow zooming in very close">⊕</button><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
 function setCard(html,show){card.innerHTML=`<button id="cclose" title="Hide">×</button>`+html;document.getElementById('cclose').onclick=()=>showCard(false);if(show!==undefined)showCard(show)}
 function showCard(v){card.classList.toggle('hide',!v);vo()}
-function wireTools(){document.getElementById('nbg').onclick=e=>{e.stopPropagation();setBG({fields:'sat',sat:'map',map:'fields'}[bgMode])};document.getElementById('nlive').onclick=e=>{e.stopPropagation();setTimeout(()=>window.__live(),0)};document.getElementById('ninfo').onclick=()=>showCard(card.classList.contains('hide'));document.getElementById('nfull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}}
+function wireTools(){{const z=document.getElementById('nzoom');z.classList.toggle('on',DEEP);z.onclick=e=>{e.stopPropagation();DEEP=!DEEP;z.classList.toggle('on',DEEP);if(DEEP)ctl.minDistance=1.5;else ctl.minDistance=Math.min(40,cam.position.distanceTo(ctl.target))}};document.getElementById('nbg').onclick=e=>{e.stopPropagation();setBG({fields:'sat',sat:'map',map:'fields'}[bgMode])};document.getElementById('nlive').onclick=e=>{e.stopPropagation();setTimeout(()=>window.__live(),0)};document.getElementById('ninfo').onclick=()=>showCard(card.classList.contains('hide'));document.getElementById('nfull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}}
 const PLW=waterMat(0xffffff,3),PLOX=std(0x1f5a5c,{roughness:0.9}),PLRED=std(0xe03131);let PLA=null;
 const [ycv,ycx]=canvas(512,96);const YT=tex(ycv);
 function platYear(year){const P=MOD[6].g.userData.plat;if(!P)return;const {PG,sc}=P;while(PG.children.length){const o=PG.children.pop();o.geometry&&o.geometry!==PLY.geometry&&o.geometry.dispose()}
@@ -1811,9 +1814,9 @@ function playOxbow(){PLA={t:0}}window.__stopOx=()=>{PLA=null};
 function unfocus(){if(PLA||FOC===6){PLA=null;platYear(2025.2)}FOC=-1;MOD.forEach(m=>{m.ts=1;m.tl=0;m.lab.element.classList.remove('hot')})}
 function focusMod(i){unfocus();FOC=i;const m=MOD[i];if(i===6)playOxbow();if(i!==8){m.ts=1.6;m.tl=5}m.lab.element.classList.add('hot');
  const c=i===8?new THREE.Vector3(...(p=>[p[0],BTOP+6,p[1]])(toB(...LOOPPOS[3]))):m.base.clone().add(new THREE.Vector3(0,m.h*0.8+5,0));const d=i===8?120:70+m.h*1.8;
- const p=c.clone().add(new THREE.Vector3(c.x*-0.15,d*0.62,d*0.8));camTo([[p.x,p.y,p.z],[c.x,c.y,c.z]]);ctl.minDistance=1.5;ctl.maxDistance=900;
+ const p=c.clone().add(new THREE.Vector3(c.x*-0.15,d*0.62,d*0.8));camTo([[p.x,p.y,p.z],[c.x,c.y,c.z]]);ctl.minDistance=MD(30);ctl.maxDistance=900;
  setCard(`<div class="num">Part ${i+1} of ${SEC.length}</div><h2>${SEC[i].t}</h2>${DET[i]}<div class="row"><button class="big" id="enter">▶ Open in 3D</button><button id="back">← Whole board</button></div>`,true);
- document.getElementById('enter').onclick=()=>openSec(i);document.getElementById('back').onclick=()=>{unfocus();showCard(false);camTo(FRONT);ctl.minDistance=1.5;ctl.maxDistance=900}}
+ document.getElementById('enter').onclick=()=>openSec(i);document.getElementById('back').onclick=()=>{unfocus();showCard(false);camTo(FRONT);ctl.minDistance=MD(40);ctl.maxDistance=900}}
 function openSec(i){const f=document.getElementById('fade');f.style.opacity=1;setTimeout(()=>{cs=i;go(0,true);setTimeout(()=>f.style.opacity=0,80)},380)}
 function go(k,instant){const s=SEC[cs];cst=Math.max(0,Math.min(s.steps.length-1,k));const st=s.steps[cst];playing=false;const prev=active;
  showScene(st.sc);if(st.sc!=='booth')setLayers(active,st.L||{});if(st.sc==='loop')buildLoop(st.year||2025.2);if(st.sine){omegaDeg=98}
@@ -1839,7 +1842,7 @@ function hits(e,list){mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*
 const MODMESH=[];BO.scene.traverse(o=>{if(o.isMesh&&o.userData.sec!==undefined)MODMESH.push(o)});const WALK=[BO.ground];
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
  if(active===S.booth){const h=hits(e,MODMESH.concat(WALK));if(!h)return;if(h.object.userData.sec!==undefined){focusMod(h.object.userData.sec);return}
-  unfocus();const off=cam.position.clone().sub(ctl.target);const L=Math.max(110,Math.min(260,off.length()));off.setLength(L);const t=h.point.clone();const p=t.clone().add(off);camTo([[p.x,p.y,p.z],[t.x,t.y,t.z]]);ctl.minDistance=1.5;ctl.maxDistance=900;return}
+  unfocus();const off=cam.position.clone().sub(ctl.target);const L=Math.max(110,Math.min(260,off.length()));off.setLength(L);const t=h.point.clone();const p=t.clone().add(off);camTo([[p.x,p.y,p.z],[t.x,t.y,t.z]]);ctl.minDistance=MD(40);ctl.maxDistance=900;return}
  const vis=active.pick.filter(m=>{let p=m;while(p){if(p.visible===false)return false;p=p.parent}return true});const h=hits(e,vis);if(h)showInfo(h.object.userData.info,e.clientX,e.clientY);else hideInfo()});
 let HOV=-1;renderer.domElement.addEventListener('pointermove',e=>{if(active!==S.booth){renderer.domElement.style.cursor='';return}const h=hits(e,MODMESH.concat(WALK));const i=h&&h.object.userData.sec!==undefined?h.object.userData.sec:-1;
  if(i!==HOV){if(HOV>=0&&HOV!==FOC){MOD[HOV].lab.element.classList.remove('hot');if(HOV!==8)MOD[HOV].ts=1}HOV=i;if(i>=0&&i!==FOC){MOD[i].lab.element.classList.add('hot');if(i!==8)MOD[i].ts=1.15}}
