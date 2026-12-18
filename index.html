@@ -2478,6 +2478,28 @@ for (let i = 0; i < 14; i++) {
   });
   M.scene.add(g);
 }
+// loop 4 highlight on the map (pulsing ring + label), shown where loop 4's cutoff is discussed
+{
+  const L4 = LOOPPOS[4];
+  const g = layer(M, "l4");
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(16, 1.3, 10, 48),
+    new THREE.MeshBasicMaterial({ color: 0xe8590c, toneMapped: false, transparent: true, opacity: 0.9 }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(L4[0], 1.2, L4[1]);
+  g.add(ring);
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(16, 48),
+    new THREE.MeshBasicMaterial({ color: 0xe8590c, transparent: true, opacity: 0.16, depthWrite: false }),
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.set(L4[0], 0.4, L4[1]);
+  g.add(disc);
+  label(M, '<b style="color:#d9480f">Loop 4</b><span>neck 220 m · could be cut off around 2082</span>', new THREE.Vector3(L4[0], 26, L4[1]), "lab place", g);
+  M.l4ring = ring;
+  console.log("L4", L4);
+}
 // railway near loop 5 (schematic)
 {
   const L5 = LOOPPOS[5];
@@ -3517,7 +3539,18 @@ const FRL = [
     s2.position.copy(b);
     s2.castShadow = true;
     g.add(s2);
-    label(ST, `<span>${r[0]}</span>`, new THREE.Vector3(1135, y + 6, z), "lab small", g);
+    if (i === 0) {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(270, 1.2, 20), std(0xffc078, { roughness: 0.8 }));
+      hl.position.set(1258, 10.7, z);
+      g.add(hl);
+    }
+    label(
+      ST,
+      i === 0 ? '<b style="color:#d9480f;font-size:15px">Loop 4 ◀ biggest change</b>' : `<span>${r[0]}</span>`,
+      new THREE.Vector3(i === 0 ? 1118 : 1135, y + 6, z),
+      i === 0 ? "lab tag" : "lab small",
+      g,
+    );
     if (i === 0)
       label(
         ST,
@@ -4701,8 +4734,8 @@ const SEC = [
     steps: [0, 1, 2, 3, 4].map((i) => ({
       sc: "studio",
       cam: [
-        [490, 172, 475],
-        [490, 62, 0],
+        [420, 162, 390],
+        [420, 64, 0],
       ],
       L: { obj: 1 },
       obj: i + 1,
@@ -4945,7 +4978,7 @@ const SEC = [
           [190, 140, -110],
           [300, 0, -245],
         ],
-        L: { risk: 1 },
+        L: { risk: 1, l4: 1 },
         flat: 1,
         h: `<p><b>What is at stake?</b> Villages, roads and the railway near loops 1, 3 and 5. A loop 4 cutoff would leave 1.4 km of river and 96 rai of orchards behind.</p>`,
       },
@@ -6510,6 +6543,11 @@ function nightPrep() {
 }
 function setNight(on) {
   nightPrep();
+  if (!on && !NT.save) {
+    NIGHT = false;
+    wireFX();
+    return;
+  }
   NIGHT = on;
   const sc = BO.scene;
   if (on && !NT.save)
@@ -6603,17 +6641,17 @@ const AUTO = { on: false, paused: false, t: 0, i: -1, steps: [], total: 0, sineT
 window.AUTO = AUTO;
 {
   const st = document.createElement("style");
-  st.textContent = `#autobar{position:fixed;left:0;right:0;bottom:0;height:6px;background:rgba(20,40,60,.18);z-index:60;display:none}
+  st.textContent = `#autobar{position:fixed;left:0;right:0;bottom:0;height:6px;background:rgba(20,40,60,.18);z-index:60;display:none;cursor:pointer;transition:height .15s}#autobar:hover,#autobar.drag{height:12px}#autobar::before{content:'';position:absolute;left:0;right:0;bottom:0;height:22px}#autobar b{position:absolute;bottom:16px;transform:translateX(-50%);background:#0b2f4f;color:#fff;font:600 11px Segoe UI,Arial;padding:2px 6px;border-radius:5px;display:none;white-space:nowrap}#autobar:hover b,#autobar.drag b{display:block}
 #autobar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1971C2,#0CA678);transition:width .25s linear}
 #autoctl{position:fixed;left:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
 #autoctl button{border:0;background:transparent;color:rgba(11,47,79,.55);width:20px;height:18px;font-size:10px;cursor:pointer;padding:0}
 #autoctl button:hover{color:#0b2f4f}
-#autocap{position:fixed;left:16px;top:16px;z-index:59;max-width:360px;background:rgba(255,255,255,.95);border-radius:12px;padding:10px 16px 11px;box-shadow:0 6px 22px rgba(11,47,79,.18);font:700 17px Segoe UI,Arial,sans-serif;color:#0b2f4f;line-height:1.25;opacity:0;transition:opacity .5s;pointer-events:none}#autocap.on{opacity:1}#autocap small{display:block;margin-top:3px;font-weight:400;font-size:13.5px;color:#5c6b7a;line-height:1.35}body.autoon #fxp{bottom:34px}
+#autocap{position:fixed;left:16px;top:16px;z-index:59;max-width:360px;background:rgba(255,255,255,.95);border-radius:12px;padding:10px 16px 11px;box-shadow:0 6px 22px rgba(11,47,79,.18);font:700 17px Segoe UI,Arial,sans-serif;color:#0b2f4f;line-height:1.25;opacity:0;transition:opacity .5s;pointer-events:none}#autocap.on{opacity:1}#autocap.dark{background:#0b2f4f;color:#fff;font-size:26px;padding:14px 26px 15px;max-width:520px}#autocap.dark small{color:#cfe3f7;font-size:15px}#autocap small{display:block;margin-top:3px;font-weight:400;font-size:13.5px;color:#5c6b7a;line-height:1.35}body.autoon #fxp{bottom:34px}
 body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}`;
   document.head.appendChild(st);
   const bar = document.createElement("div");
   bar.id = "autobar";
-  bar.innerHTML = "<i></i>";
+  bar.innerHTML = "<i></i><b></b>";
   document.body.appendChild(bar);
   const c = document.createElement("div");
   c.id = "autoctl";
@@ -6626,9 +6664,10 @@ body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}`;
 }
 // caption card: placed in whichever free spot of the screen covers the least of the board's content
 const CAP = { h: "", at: 0, placed: true };
-const autoCap = (h, sub) => {
+const autoCap = (h, sub, dark) => {
   const c = document.getElementById("autocap");
   c.classList.remove("on");
+  c.classList.toggle("dark", !!dark);
   if (!h) {
     CAP.h = "";
     return;
@@ -6737,7 +6776,7 @@ const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const V = (a) => new THREE.Vector3(...a);
 function autoBuild() {
   const S2 = [];
-  const add = (d, run) => S2.push({ d, run });
+  const add = (d, run, x) => S2.push(Object.assign({ d, run }, x || {}));
   // 1. opening
   add(10, () => {
     fxClose();
@@ -6761,7 +6800,7 @@ function autoBuild() {
   add(6, () => {
     autoCap("View from above", "Ping (orange), Nan (blue), Chao Phraya (green)");
     camTo(BIRD);
-  });
+  }, { bg: "sat" });
   add(6, () => {
     setBG("map");
     autoCap("Map background", "Shows the shape of each river clearly");
@@ -6769,7 +6808,7 @@ function autoBuild() {
   add(6, () => {
     autoCap("Map background from the side", "The bends and loops stand out on the plain map");
     camTo([[-470, 210, 230], [0, 95, 0]]);
-  });
+  }, { bg: "map" });
   add(6, () => {
     setBG("sat");
     setNight(true);
@@ -6779,7 +6818,7 @@ function autoBuild() {
   add(5, () => {
     setBG("fields");
     camTo([[410, 290, 410], [0, 100, 0]]);
-  });
+  }, { night: true });
   add(5, () => {
     setNight(false);
     autoCap("Back to daylight", "Ten numbered models show the main results");
@@ -6802,6 +6841,7 @@ function autoBuild() {
         else {
           cs = i;
           go(k);
+          showCard(true);
         }
         AUTO.sineT = 0;
         if (st.timeline)
@@ -6825,12 +6865,12 @@ function autoBuild() {
   add(3, () => {
     const P = MR.Nan.P;
     msClick(P[150][0], P[150][1]);
-  });
+  }, { pre: () => fxOpen("measure") });
   add(8, () => {
     const P = MR.Nan.P;
     msClick(P[330][0], P[330][1]);
     camTo([[2, 175, 100], [22, 84, 60]]);
-  });
+  }, { pre: () => { fxOpen("measure"); const P = MR.Nan.P; msClick(P[150][0], P[150][1]); } });
   add(24, () => {
     fxClose();
     autoCap("Tool 2: river time machine", "2006 to 2080: loop 4 may be cut off around 2082");
@@ -6853,7 +6893,7 @@ function autoBuild() {
     setNight(false);
     booth();
     showCard(false);
-    autoCap("Thank you", "Jumper · Rodtang · Aida — Satrinakhonsawan School");
+    autoCap("Thank you", "Jumper · Rodtang · Aida — Satrinakhonsawan School", true);
   });
   return S2;
 }
@@ -6901,9 +6941,59 @@ document.getElementById("autopause").onclick = (e) => {
     playing = false;
   }
 };
+
+// drag or click the progress bar to jump to any point of the presentation
+{
+  const bar = document.getElementById("autobar");
+  let drag = false;
+  const frac = (e) => Math.max(0, Math.min(0.999, e.clientX / innerWidth));
+  const tip = (e) => {
+    const b = bar.querySelector("b");
+    b.style.left = Math.max(30, Math.min(innerWidth - 30, e.clientX)) + "px";
+    b.textContent = fmt(frac(e) * AUTO.total);
+  };
+  const seek = (e) => {
+    if (!AUTO.on) return;
+    AUTO.t = frac(e) * AUTO.total;
+    if (drag) {
+      AUTO.hold = true; // while dragging only the bar moves; the step runs when the bar is let go
+    } else {
+      AUTO.hold = false;
+      AUTO.i = -1; // the step at the new time runs on the next frame
+      AUTO.seek = true;
+    }
+    document.querySelector("#autobar i").style.width = 100 * (AUTO.t / AUTO.total) + "%";
+  };
+  bar.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    drag = true;
+    bar.classList.add("drag");
+    bar.setPointerCapture(e.pointerId);
+    tip(e);
+    seek(e);
+  });
+  bar.addEventListener("pointermove", (e) => {
+    tip(e);
+    if (drag) seek(e);
+  });
+  const up = (e) => {
+    if (!drag) return;
+    drag = false;
+    bar.classList.remove("drag");
+    seek(e);
+  };
+  bar.addEventListener("pointerup", up);
+  bar.addEventListener("pointercancel", up);
+  ["pointerup", "wheel", "click"].forEach((t) => bar.addEventListener(t, (e) => e.stopPropagation()));
+}
 window.__auto = autoStart;
 FXT.push((dt) => {
   if (!AUTO.on || AUTO.paused) return;
+  if (AUTO.hold) {
+    document.getElementById("autotime").textContent = `${fmt(AUTO.t)} / ${fmt(AUTO.total)}`;
+    return;
+  }
   AUTO.t += dt;
   let acc = 0,
     idx = 0;
@@ -6917,6 +7007,20 @@ FXT.push((dt) => {
   }
   if (idx !== AUTO.i) {
     AUTO.i = idx;
+    if (AUTO.seek) {
+      AUTO.seek = false;
+      const st = AUTO.steps[idx];
+      try {
+        if (INTRO) endIntro();
+        TPLAY = false;
+        FPLAY = false;
+        playing = false;
+        if (FXM && !st.keepFx) fxClose();
+        setNight(!!st.night);
+        setBG(st.bg || "fields");
+        if (st.pre) st.pre();
+      } catch (err) {}
+    }
     try {
       AUTO.steps[idx].run();
     } catch (err) {
@@ -6937,6 +7041,51 @@ FXT.push((dt) => {
   document.querySelector("#autobar i").style.width = (100 * AUTO.t) / AUTO.total + "%";
   document.getElementById("autotime").textContent = `${fmt(AUTO.t)} / ${fmt(AUTO.total)}`;
 });
+
+// ===================== keep labels from covering each other
+{
+  let acc = 0,
+    pt = 0;
+  const pri = (el) =>
+    el.classList.contains("place") ? 4 : el.classList.contains("river") ? 3 : el.classList.contains("small") ? 1 : 2;
+  FXT.push((dt) => {
+    pt += dt;
+    if (M.l4ring && M.l4ring.parent && M.l4ring.parent.visible) M.l4ring.scale.setScalar(1 + 0.18 * Math.sin(pt * 3.2));
+    acc += dt;
+    if (acc < 0.15) return;
+    acc = 0;
+    const els = [];
+    active.labels.forEach((l) => {
+      const e = l.element;
+      if (!l.visible || e.style.display === "none" || !e.offsetWidth) return;
+      const r = e.getBoundingClientRect();
+      const off = +e.dataset.dy || 0;
+      if (r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight) return;
+      els.push({ e, x0: r.left, x1: r.right, y0: r.top - off, y1: r.bottom - off, h: r.height, p: pri(e) });
+    });
+    els.sort((a, b) => b.p - a.p || a.y0 - b.y0);
+    const placed = [];
+    const hit = (a, y0, y1) => placed.some((q) => a.x0 < q.x1 + 4 && a.x1 > q.x0 - 4 && y0 < q.y1 + 3 && y1 > q.y0 - 3);
+    els.forEach((a) => {
+      let dy = 0;
+      const step = a.h + 4;
+      for (const k of [0, -1, 1, -2, 2, -3, 3]) {
+        if (!hit(a, a.y0 + k * step, a.y1 + k * step)) {
+          dy = k * step;
+          break;
+        }
+        dy = NaN;
+      }
+      if (Number.isNaN(dy)) dy = 0;
+      const old = +a.e.dataset.dy || 0;
+      if (Math.abs(old - dy) > 0.5) {
+        a.e.dataset.dy = dy;
+        a.e.style.marginTop = dy + "px";
+      }
+      placed.push({ x0: a.x0, x1: a.x1, y0: a.y0 + dy, y1: a.y1 + dy });
+    });
+  });
+}
 
 window.__fxReady = 1;
 wireFX();
