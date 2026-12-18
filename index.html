@@ -5029,7 +5029,7 @@ function setBG(m) {
   document.body.classList.toggle("bg-map", m === "map");
 }
 setBG("fields");
-const TOOLS = `<span class="sep"></span><button id="nbg" title="Change background: fields / satellite / map">▦</button><button id="nzoom" title="Allow zooming in very close">⊕</button><button id="ntime" title="River time machine">⧗</button><button id="nflood" title="Flood mode">≋</button><button id="nmeas" title="Measure a river yourself">⟷</button><button id="nnight" title="Day / night">☾</button><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
+const TOOLS = `<button id="nauto" title="Automatic presentation: runs through the whole board by itself">▶ Auto</button><span class="sep"></span><button id="nbg" title="Change background: fields / satellite / map">▦</button><button id="nzoom" title="Allow zooming in very close">⊕</button><button id="ntime" title="River time machine">⧗</button><button id="nflood" title="Flood mode">≋</button><button id="nmeas" title="Measure a river yourself">⟷</button><button id="nnight" title="Day / night">☾</button><button id="nlive" title="Live view">◉</button><button id="ninfo" title="Show or hide the information panel">ⓘ</button><button id="nfull" title="Full screen">⛶</button>`;
 function setCard(html, show) {
   card.innerHTML = `<button id="cclose" title="Hide">×</button>` + html;
   document.getElementById("cclose").onclick = () => showCard(false);
@@ -5064,6 +5064,16 @@ function wireTools() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
   };
+  {
+    const a = document.getElementById("nauto");
+    if (a && window.__auto) {
+      a.classList.toggle("on", !!(window.AUTO && AUTO.on));
+      a.onclick = (e) => {
+        e.stopPropagation();
+        window.__auto();
+      };
+    }
+  }
   window.__fxReady && wireFX();
 }
 const PLW = waterMat(0xffffff, 3),
@@ -6498,6 +6508,239 @@ function setNight(on) {
   BO.scene.add(g);
   BO.qr = g;
 }
+
+// ===================== automatic presentation mode
+const AUTO = { on: false, paused: false, t: 0, i: -1, steps: [], total: 0, sineT: 0 };
+window.AUTO = AUTO;
+{
+  const st = document.createElement("style");
+  st.textContent = `#autobar{position:fixed;left:0;right:0;bottom:0;height:6px;background:rgba(20,40,60,.18);z-index:60;display:none}
+#autobar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1971C2,#0CA678);transition:width .25s linear}
+#autoctl{position:fixed;left:14px;bottom:14px;z-index:61;display:none;align-items:center;gap:8px;background:rgba(255,255,255,.92);border:1px solid #d0d7e2;border-radius:10px;padding:5px 8px 5px 12px;font:600 13px Segoe UI,Arial,sans-serif;color:#0b2f4f;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#autoctl button{border:0;background:#eef3f8;color:#0b2f4f;border-radius:7px;width:30px;height:26px;font-size:13px;cursor:pointer}
+#autocap{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:59;max-width:min(980px,86vw);text-align:center;background:rgba(11,47,79,.88);color:#fff;border-radius:12px;padding:10px 22px;font:600 19px Segoe UI,Arial,sans-serif;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .6s}
+#autocap.on{opacity:1}#autocap small{display:block;font-weight:400;font-size:14px;color:#cfe3f7;margin-top:2px}
+body.autoon #nav{opacity:.35}`;
+  document.head.appendChild(st);
+  const bar = document.createElement("div");
+  bar.id = "autobar";
+  bar.innerHTML = "<i></i>";
+  document.body.appendChild(bar);
+  const c = document.createElement("div");
+  c.id = "autoctl";
+  c.innerHTML = `<span>Auto presentation</span><span id="autotime">0:00 / 0:00</span><button id="autopause" title="Pause">❚❚</button><button id="autostop" title="Stop">✕</button>`;
+  document.body.appendChild(c);
+  const cap = document.createElement("div");
+  cap.id = "autocap";
+  document.body.appendChild(cap);
+  ["pointerdown", "pointerup", "wheel"].forEach((t) => c.addEventListener(t, (e) => e.stopPropagation()));
+}
+const autoCap = (h, sub) => {
+  const c = document.getElementById("autocap");
+  if (!h) {
+    c.classList.remove("on");
+    return;
+  }
+  c.innerHTML = h + (sub ? `<small>${sub}</small>` : "");
+  c.classList.add("on");
+};
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const V = (a) => new THREE.Vector3(...a);
+function autoBuild() {
+  const S2 = [];
+  const add = (d, run) => S2.push({ d, run });
+  // 1. opening
+  add(10, () => {
+    fxClose();
+    if (NIGHT) setNight(false);
+    setBG("fields");
+    booth(true);
+    showCard(false);
+    startIntro();
+    autoCap(null);
+  });
+  // 2. a slow look around the whole display
+  add(5.5, () => {
+    autoCap("The whole project on one board", "Three rivers meet at Pak Nam Pho and form the Chao Phraya");
+    camTo([[-330, 260, 330], [0, 95, 0]]);
+  });
+  add(5.5, () => camTo([[330, 260, 330], [0, 95, 0]]));
+  add(6, () => {
+    autoCap("View from above", "The Ping (orange), the Nan (blue) and the Chao Phraya (green), traced every 20 m");
+    camTo(BIRD);
+  });
+  // 3. backgrounds
+  add(6, () => {
+    setBG("sat");
+    autoCap("Satellite background", "The rivers drawn on real satellite images");
+  });
+  add(6, () => {
+    setBG("map");
+    autoCap("Map background", "A clean map that shows the shape of each river clearly");
+  });
+  add(4, () => {
+    setBG("fields");
+    autoCap("Fields background", "Farmland, trees and villages along the rivers");
+    camTo(FRONT);
+  });
+  // 4. the ten models on the board
+  SEC.forEach((s, i) =>
+    add(6.5, () => {
+      autoCap(`Model ${i + 1} of ${SEC.length}: ${s.t}`);
+      focusMod(i);
+    }),
+  );
+  // 5. every section in 3D, step by step
+  SEC.forEach((s, i) =>
+    s.steps.forEach((st, k) =>
+      add(st.timeline ? 15 : st.sine ? 12 : 8.5, () => {
+        autoCap(null);
+        unfocus();
+        if (k === 0) openSec(i);
+        else {
+          cs = i;
+          go(k);
+        }
+        AUTO.sineT = 0;
+        if (st.timeline)
+          setTimeout(() => {
+            const sl = document.getElementById("yr");
+            if (sl) {
+              sl.value = 2006.9;
+              playing = true;
+            }
+          }, 900);
+      }),
+    ),
+  );
+  // 6. visitor tools
+  add(4, () => {
+    booth();
+    showCard(false);
+    autoCap("Tool 1: measure a river yourself", "Pick two points on a river: the board finds the river length L, the straight distance D and S = L ÷ D");
+    fxOpen("measure");
+  });
+  add(3, () => {
+    const P = MR.Nan.P;
+    msClick(P[150][0], P[150][1]);
+  });
+  add(8, () => {
+    const P = MR.Nan.P;
+    msClick(P[330][0], P[330][1]);
+    camTo([[2, 175, 100], [22, 84, 60]]);
+  });
+  add(24, () => {
+    fxClose();
+    autoCap("Tool 2: river time machine", "From 2006 to 2080: the bends grow outward and loop 4 is cut off in about 2082");
+    fxOpen("time");
+    setTimeout(() => {
+      TY = 2006;
+      TPLAY = true;
+      const b = document.getElementById("typ");
+      if (b) b.textContent = "❚❚ Pause";
+    }, 1500);
+  });
+  add(16, () => {
+    fxClose();
+    autoCap("Tool 3: flood mode", "How far the water spreads from the three rivers");
+    fxOpen("flood");
+  });
+  add(6, () => {
+    fxClose();
+    setNight(true);
+    autoCap("Tool 4: day and night", "The lights of Nakhon Sawan and Pak Nam Pho");
+    camTo([[-260, 230, 300], [0, 95, 0]]);
+  });
+  add(6, () => camTo([[260, 230, 300], [0, 95, 0]]));
+  // 7. closing
+  add(9, () => {
+    setNight(false);
+    booth();
+    showCard(false);
+    autoCap("Thank you", "Jumper · Rodtang · Aida — Satrinakhonsawan School");
+  });
+  return S2;
+}
+function autoStart() {
+  if (AUTO.on) return autoStop();
+  if (window.__live && document.body.classList.contains("attract")) booth(true);
+  AUTO.steps = autoBuild();
+  AUTO.total = AUTO.steps.reduce((a, s) => a + s.d, 0);
+  AUTO.on = true;
+  AUTO.paused = false;
+  AUTO.t = 0;
+  AUTO.i = -1;
+  document.body.classList.add("autoon");
+  document.getElementById("autobar").style.display = "block";
+  document.getElementById("autoctl").style.display = "flex";
+  document.getElementById("autopause").textContent = "❚❚";
+  const b = document.getElementById("nauto");
+  if (b) b.classList.add("on");
+}
+function autoStop() {
+  AUTO.on = false;
+  TPLAY = false;
+  FPLAY = false;
+  playing = false;
+  autoCap(null);
+  document.body.classList.remove("autoon");
+  document.getElementById("autobar").style.display = "none";
+  document.getElementById("autoctl").style.display = "none";
+  const b = document.getElementById("nauto");
+  if (b) b.classList.remove("on");
+}
+document.getElementById("autostop").onclick = () => {
+  autoStop();
+  fxClose();
+  if (NIGHT) setNight(false);
+  booth();
+};
+document.getElementById("autopause").onclick = (e) => {
+  AUTO.paused = !AUTO.paused;
+  e.target.textContent = AUTO.paused ? "▶" : "❚❚";
+  if (AUTO.paused) {
+    TPLAY = false;
+    FPLAY = false;
+    playing = false;
+  }
+};
+window.__auto = autoStart;
+FXT.push((dt) => {
+  if (!AUTO.on || AUTO.paused) return;
+  AUTO.t += dt;
+  let acc = 0,
+    idx = 0;
+  for (; idx < AUTO.steps.length; idx++) {
+    if (AUTO.t < acc + AUTO.steps[idx].d) break;
+    acc += AUTO.steps[idx].d;
+  }
+  if (idx >= AUTO.steps.length) {
+    autoStop();
+    return;
+  }
+  if (idx !== AUTO.i) {
+    AUTO.i = idx;
+    try {
+      AUTO.steps[idx].run();
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+  // the sine-generated curve: sweep the angle so the bends change shape
+  if (cs >= 0 && SEC[cs] && SEC[cs].steps[cst] && SEC[cs].steps[cst].sine && typeof buildSine === "function") {
+    AUTO.sineT += dt;
+    const w = Math.round(30 + 80 * (0.5 - 0.5 * Math.cos(Math.min(1, AUTO.sineT / 9) * Math.PI)));
+    if (w !== omegaDeg) {
+      omegaDeg = w;
+      const sl = document.getElementById("om");
+      if (sl) sl.value = w;
+      buildSine();
+    }
+  }
+  document.querySelector("#autobar i").style.width = (100 * AUTO.t) / AUTO.total + "%";
+  document.getElementById("autotime").textContent = `${fmt(AUTO.t)} / ${fmt(AUTO.total)}`;
+});
+
 window.__fxReady = 1;
 wireFX();
 window.__fx = fxOpen;
@@ -6523,6 +6766,14 @@ window.__MR = MR;
 
 booth(true);
 setTimeout(startIntro, 300);
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement || (window.AUTO && AUTO.on)) return;
+  setTimeout(() => {
+    fxClose();
+    booth(true);
+    startIntro();
+  }, 450);
+});
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
