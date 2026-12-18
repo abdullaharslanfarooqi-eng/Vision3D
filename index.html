@@ -6608,8 +6608,8 @@ window.AUTO = AUTO;
 #autoctl{position:fixed;left:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
 #autoctl button{border:0;background:transparent;color:rgba(11,47,79,.55);width:20px;height:18px;font-size:10px;cursor:pointer;padding:0}
 #autoctl button:hover{color:#0b2f4f}
-#autocap{position:fixed;left:0;right:0;top:0;height:52px;z-index:59;display:none;align-items:center;gap:14px;padding:0 22px;background:#0b2f4f;color:#fff;font:600 19px Segoe UI,Arial,sans-serif;white-space:nowrap;overflow:hidden;box-sizing:border-box}#autocap small{font-weight:400;font-size:15px;color:#cfe3f7;overflow:hidden;text-overflow:ellipsis}body.autoon #autocap{display:flex}body.autoon #v{top:52px!important}body.autoon #fxp{bottom:34px}
-body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}body.autoon #card{top:66px!important}`;
+#autocap{position:fixed;left:16px;top:16px;z-index:59;max-width:360px;background:rgba(255,255,255,.95);border-radius:12px;padding:10px 16px 11px;box-shadow:0 6px 22px rgba(11,47,79,.18);font:700 17px Segoe UI,Arial,sans-serif;color:#0b2f4f;line-height:1.25;opacity:0;transition:opacity .5s;pointer-events:none}#autocap.on{opacity:1}#autocap small{display:block;margin-top:3px;font-weight:400;font-size:13.5px;color:#5c6b7a;line-height:1.35}body.autoon #fxp{bottom:34px}
+body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}`;
   document.head.appendChild(st);
   const bar = document.createElement("div");
   bar.id = "autobar";
@@ -6624,22 +6624,114 @@ body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}body.autoon #card{
   document.body.appendChild(cap);
   ["pointerdown", "pointerup", "wheel"].forEach((t) => c.addEventListener(t, (e) => e.stopPropagation()));
 }
-let CAPKEEP = "";
+// caption card: placed in whichever free spot of the screen covers the least of the board's content
+const CAP = { h: "", at: 0, placed: true };
 const autoCap = (h, sub) => {
   const c = document.getElementById("autocap");
-  if (h === null) h = CAPKEEP;
-  else CAPKEEP = h;
-  c.innerHTML = `<span>${h || ""}</span>` + (sub ? `<small>${sub}</small>` : "");
+  c.classList.remove("on");
+  if (!h) {
+    CAP.h = "";
+    return;
+  }
+  CAP.h = h;
+  CAP.sub = sub || "";
+  CAP.at = performance.now();
+  CAP.placed = false;
 };
-function autoLayout(on) {
-  TOPBAR = on ? 52 : 0;
-  lr.domElement.style.top = TOPBAR + "px";
-  renderer.setSize(innerWidth, VH());
-  lr.setSize(innerWidth, VH());
-  vo();
+function autoLayout() {}
+const IMPORTANT = [
+  // [box min, box max, weight]: the poster, the front title banner, the board top
+  [[-95, 175, -112], [95, 340, -100], 4],
+  [[-235, 0, 100], [235, 84, 116], 4],
+  [[-235, 84, -105], [235, 92, 105], 1],
+];
+function screenRect(min, max) {
+  const v = new THREE.Vector3();
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9,
+    n = 0;
+  for (const x of [min[0], max[0]])
+    for (const y of [min[1], max[1]])
+      for (const z of [min[2], max[2]]) {
+        v.set(x, y, z).project(cam);
+        if (v.z > 1) continue;
+        n++;
+        const sx = ((v.x + 1) / 2) * innerWidth,
+          sy = ((1 - v.y) / 2) * innerHeight;
+        x0 = Math.min(x0, sx);
+        x1 = Math.max(x1, sx);
+        y0 = Math.min(y0, sy);
+        y1 = Math.max(y1, sy);
+      }
+  return n ? [x0, y0, x1, y1] : null;
 }
+const ovl = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+function placeCap() {
+  const c = document.getElementById("autocap");
+  c.innerHTML = `${CAP.h}${CAP.sub ? `<small>${CAP.sub}</small>` : ""}`;
+  const w = c.offsetWidth,
+    h = c.offsetHeight,
+    W = innerWidth,
+    H = innerHeight,
+    m = 16;
+  const R = [];
+  if (active === S.booth) {
+    IMPORTANT.forEach(([a, b, wt]) => {
+      const r = screenRect(a, b);
+      if (r) R.push([r, wt]);
+    });
+    MOD.forEach((md) => {
+      const bx = new THREE.Box3().setFromObject(md.g);
+      if (!bx.isEmpty()) {
+        const r = screenRect(bx.min.toArray(), bx.max.toArray());
+        if (r) R.push([r, 6]);
+      }
+    });
+  }
+  document.querySelectorAll(".lab").forEach((l) => {
+    if (l.style.display === "none" || l.style.visibility === "hidden" || !l.offsetWidth) return;
+    const b = l.getBoundingClientRect();
+    if (b.right > 0 && b.left < W && b.bottom > 0 && b.top < H) R.push([[b.left - 6, b.top - 6, b.right + 6, b.bottom + 6], 8]);
+  });
+  ["card", "fxp", "nav", "autoctl", "satcred"].forEach((id) => {
+    const e = document.getElementById(id);
+    if (!e || e.classList.contains("hide") || !e.offsetWidth) return;
+    const b = e.getBoundingClientRect();
+    R.push([[b.left - 8, b.top - 8, b.right + 8, b.bottom + 8], 1000]);
+  });
+  const C = [];
+  const xs = [m, (W - w) / 2, W - w - m],
+    ys = [m, (H - h) / 2, H - h - 44];
+  xs.forEach((x) => ys.forEach((y) => C.push([x, y])));
+  for (let k = 1; k < 6; k++) {
+    C.push([m, m + (k * (H - h - 60)) / 6], [W - w - m, m + (k * (H - h - 60)) / 6], [m + (k * (W - w - 2 * m)) / 6, m]);
+  }
+  let best = C[0],
+    bs = 1e18;
+  C.forEach(([x, y], i) => {
+    const r = [x, y, x + w, y + h];
+    let s = 0;
+    R.forEach(([q, wt]) => (s += ovl(r, q) * wt));
+    s += i * 0.5; // prefer the corners in order when several are free
+    if (s < bs) {
+      bs = s;
+      best = [x, y];
+    }
+  });
+  c.style.left = best[0] + "px";
+  c.style.top = best[1] + "px";
+  c.classList.add("on");
+  CAP.placed = true;
+}
+FXT.push(() => {
+  if (!AUTO.on || !CAP.h || CAP.placed) return;
+  if (camAnim || performance.now() - CAP.at < 1700) return;
+  placeCap();
+});
 addEventListener("resize", () => {
-  if (TOPBAR) autoLayout(true);
+  if (AUTO.on && CAP.h) placeCap();
 });
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const V = (a) => new THREE.Vector3(...a);
@@ -6654,7 +6746,7 @@ function autoBuild() {
     booth(true);
     showCard(false);
     startIntro();
-    autoCap("Sinuosity, Fractal Dimension and Meander Geometry of the Ping, Nan and Chao Phraya Rivers", "Interactive 3D model board");
+    autoCap(null);
   });
   // 2. themes, camera angles, day and night
   add(6, () => {
@@ -6667,21 +6759,21 @@ function autoBuild() {
     camTo([[430, 310, 420], [0, 100, 0]]);
   });
   add(6, () => {
-    autoCap("View from above", "The Ping (orange), the Nan (blue) and the Chao Phraya (green), traced every 20 m");
+    autoCap("View from above", "Ping (orange), Nan (blue), Chao Phraya (green)");
     camTo(BIRD);
   });
   add(6, () => {
     setBG("map");
-    autoCap("Map background", "A clean map that shows the shape of each river clearly");
+    autoCap("Map background", "Shows the shape of each river clearly");
   });
   add(6, () => {
-    autoCap("Map background from the side");
+    autoCap("Map background from the side", "The bends and loops stand out on the plain map");
     camTo([[-470, 210, 230], [0, 95, 0]]);
   });
   add(6, () => {
     setBG("sat");
     setNight(true);
-    autoCap("The board at night", "Glowing rivers and the lights of Nakhon Sawan and Pak Nam Pho");
+    autoCap("The board at night", "The lights of Nakhon Sawan and Pak Nam Pho");
     camTo([[-400, 300, 420], [0, 100, 0]]);
   });
   add(5, () => {
@@ -6690,13 +6782,13 @@ function autoBuild() {
   });
   add(5, () => {
     setNight(false);
-    autoCap("Back to daylight", "Ten numbered models on the board show the main results");
+    autoCap("Back to daylight", "Ten numbered models show the main results");
     camTo(FRONT);
   });
   // 4. the ten models on the board
   SEC.forEach((s, i) =>
     add(6.5, () => {
-      autoCap(`Model ${i + 1} of ${SEC.length}: ${s.t}`);
+      autoCap(s.t, `Model ${i + 1} of ${SEC.length} on the board`);
       focusMod(i);
     }),
   );
@@ -6704,7 +6796,7 @@ function autoBuild() {
   SEC.forEach((s, i) =>
     s.steps.forEach((st, k) =>
       add(st.timeline ? 15 : st.sine ? 12 : 8.5, () => {
-        autoCap(`Section ${i + 1} of ${SEC.length}: ${s.t}`, s.steps.length > 1 ? `Step ${k + 1} of ${s.steps.length}` : "");
+        autoCap(null);
         unfocus();
         if (k === 0) openSec(i);
         else {
@@ -6727,7 +6819,7 @@ function autoBuild() {
   add(4, () => {
     booth();
     showCard(false);
-    autoCap("Tool 1: measure a river yourself", "Pick two points on a river: the board finds the river length L, the straight distance D and S = L ÷ D");
+    autoCap("Tool 1: measure a river yourself", "Two points on a river give L, D and S = L ÷ D");
     fxOpen("measure");
   });
   add(3, () => {
@@ -6741,7 +6833,7 @@ function autoBuild() {
   });
   add(24, () => {
     fxClose();
-    autoCap("Tool 2: river time machine", "From 2006 to 2080: the bends grow outward and loop 4 is cut off in about 2082");
+    autoCap("Tool 2: river time machine", "2006 to 2080: loop 4 may be cut off around 2082");
     fxOpen("time");
     setTimeout(() => {
       TY = 2006;
@@ -6788,7 +6880,7 @@ function autoStop() {
   FPLAY = false;
   playing = false;
   document.body.classList.remove("autoon");
-  autoLayout(false);
+  autoCap(null);
   document.getElementById("autobar").style.display = "none";
   document.getElementById("autoctl").style.display = "none";
   const b = document.getElementById("nauto");
