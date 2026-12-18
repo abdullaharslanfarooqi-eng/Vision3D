@@ -2031,9 +2031,12 @@ const OFF = () => {
   const c = document.getElementById("card");
   return c && !c.classList.contains("hide") ? Math.min(470, innerWidth * 0.3) / 2 : 0;
 };
+// TOPBAR: height of the caption bar shown above the 3D view in auto mode (0 otherwise)
+let TOPBAR = 0;
+const VH = () => innerHeight - TOPBAR;
 function vo() {
-  cam.aspect = innerWidth / innerHeight;
-  cam.setViewOffset(innerWidth, innerHeight, OFF(), 0, innerWidth, innerHeight);
+  cam.aspect = innerWidth / VH();
+  cam.setViewOffset(innerWidth, VH(), OFF(), 0, innerWidth, VH());
   cam.updateProjectionMatrix();
 }
 vo();
@@ -2264,8 +2267,47 @@ const WID = { Ping: (171 / 39.5) * 1.4, Nan: (95 / 39.5) * 1.5, ChaoPhraya: (248
   M.scene.add(far);
 }
 const riverMeshes = [];
+// draw the Ping and the Nan all the way into the start of the Chao Phraya, so the three rivers visibly join
+const DRAW = {};
+{
+  const CP = RIV.ChaoPhraya;
+  const cpStart = Math.hypot(CP[0][0] - conf0()[0], CP[0][1] - conf0()[1]) < Math.hypot(CP[CP.length - 1][0] - conf0()[0], CP[CP.length - 1][1] - conf0()[1]) ? 0 : CP.length - 1;
+  const J = CP[cpStart],
+    J2 = CP[cpStart === 0 ? 6 : CP.length - 7];
+  // a point a little way inside the Chao Phraya, so the joining water overlaps the main channel
+  const tgt = [J[0] + (J2[0] - J[0]) * 0.6, J[1] + (J2[1] - J[1]) * 0.6];
+  for (const k in RIV) {
+    let P = RIV[k].slice();
+    if (k !== "ChaoPhraya") {
+      const d0 = Math.hypot(P[0][0] - J[0], P[0][1] - J[1]),
+        d1 = Math.hypot(P[P.length - 1][0] - J[0], P[P.length - 1][1] - J[1]);
+      const atEnd = d1 < d0;
+      if (!atEnd) P.reverse();
+      const e = P[P.length - 1],
+        e2 = P[Math.max(0, P.length - 5)];
+      let tx = e[0] - e2[0],
+        tz = e[1] - e2[1];
+      const tl = Math.hypot(tx, tz) || 1,
+        dist = Math.hypot(tgt[0] - e[0], tgt[1] - e[1]);
+      tx /= tl;
+      tz /= tl;
+      const c = [e[0] + tx * dist * 0.45, e[1] + tz * dist * 0.45];
+      const n = Math.max(4, Math.ceil(dist / 1.5));
+      for (let i = 1; i <= n; i++) {
+        const t = i / n,
+          u = 1 - t;
+        P.push([u * u * e[0] + 2 * u * t * c[0] + t * t * tgt[0], u * u * e[1] + 2 * u * t * c[1] + t * t * tgt[1]]);
+      }
+      if (!atEnd) P.reverse();
+    }
+    DRAW[k] = P;
+  }
+}
+function conf0() {
+  return toW(...DATA.conf);
+}
 for (const k in RIV) {
-  const pts = RIV[k],
+  const pts = DRAW[k],
     w = WID[k];
   const bank = new THREE.Mesh(ribbon(pts, w + 2.6, 0.08), std(0xcdb98f, { roughness: 1 }));
   bank.receiveShadow = true;
@@ -2289,8 +2331,8 @@ for (const k in RIV) {
 function distToRivers(x, z) {
   let m = 1e9,
     w = 0;
-  for (const k in RIV) {
-    const p = RIV[k];
+  for (const k in DRAW) {
+    const p = DRAW[k];
     for (let i = 0; i < p.length; i += 2) {
       const d = Math.hypot(p[i][0] - x, p[i][1] - z) - WID[k] / 2;
       if (d < m) m = d;
@@ -2388,6 +2430,53 @@ for (let i = 0; i < 14; i++) {
   im.castShadow = true;
   im.receiveShadow = true;
   M.scene.add(im);
+}
+// road bridge across the Chao Phraya just below Pak Nam Pho
+{
+  const CP = RIV.ChaoPhraya,
+    c0 = conf0();
+  const first = Math.hypot(CP[0][0] - c0[0], CP[0][1] - c0[1]) < Math.hypot(CP[CP.length - 1][0] - c0[0], CP[CP.length - 1][1] - c0[1]);
+  const i = first ? 28 : CP.length - 29;
+  const a = CP[i - 2],
+    b = CP[i + 2],
+    m = CP[i];
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const span = WID.ChaoPhraya + 12;
+  const g = new THREE.Group();
+  const conc = std(0xd8d4cc, { roughness: 0.8 }),
+    dark = std(0x5f6670, { roughness: 0.6, metalness: 0.3 }),
+    road = std(0x4a4f57, { roughness: 0.9 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 0.7, 4.2), conc);
+  deck.position.y = 2.2;
+  g.add(deck);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(span, 0.08, 3.2), road);
+  top.position.y = 2.6;
+  g.add(top);
+  for (const z of [-1.95, 1.95]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 0.45, 0.18), dark);
+    rail.position.set(0, 2.85, z);
+    g.add(rail);
+  }
+  for (const x of [-span / 2 + 1, -span / 6, span / 6, span / 2 - 1]) {
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 2.2, 10), conc);
+    pier.position.set(x, 1.1, 0);
+    g.add(pier);
+  }
+  // approach roads on both banks
+  for (const sgn of [-1, 1]) {
+    const ap = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 3.2), road);
+    ap.position.set(sgn * (span / 2 + 7), 0.35, 0);
+    g.add(ap);
+  }
+  g.position.set(m[0], 0, m[1]);
+  g.rotation.y = -ang + Math.PI / 2;
+  g.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  M.scene.add(g);
 }
 // railway near loop 5 (schematic)
 {
@@ -4941,7 +5030,7 @@ function fitFront() {
   for (const sx of [-1, 1]) {
     P.push([sx * 232, 0, 110], [sx * 232, 84, -100], [sx * 84, 331, -106], [sx * 232, 80, 100]);
   }
-  const c = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 5000);
+  const c = new THREE.PerspectiveCamera(40, innerWidth / VH(), 1, 5000);
   const dir = new THREE.Vector3(0, 0.3, 1).normalize();
   let ty = 150,
     d = 600;
@@ -5402,7 +5491,7 @@ const ray = new THREE.Raycaster(),
 let down = null;
 renderer.domElement.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
 function hits(e, list) {
-  mouse.set((e.clientX / innerWidth) * 2 - 1, (-e.clientY / innerHeight) * 2 + 1);
+  mouse.set((e.clientX / innerWidth) * 2 - 1, (-(e.clientY - TOPBAR) / VH()) * 2 + 1);
   ray.setFromCamera(mouse, cam);
   return ray.intersectObjects(list, false)[0];
 }
@@ -5609,8 +5698,8 @@ setInterval(() => {
 }
 addEventListener("resize", () => {
   vo();
-  renderer.setSize(innerWidth, innerHeight);
-  lr.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, VH());
+  lr.setSize(innerWidth, VH());
 });
 ctl.enablePan = true;
 ctl.screenSpacePanning = false;
@@ -6268,7 +6357,7 @@ function measOn() {
 }
 function MTOP() {
   const f = (cam.fov * Math.PI) / 360,
-    a = innerWidth / innerHeight;
+    a = innerWidth / VH();
   return 84 + Math.max((BD / 2 + 8) / Math.tan(f), (BW / 2 + 8) / (Math.tan(f) * a));
 }
 function measOff() {
@@ -6516,12 +6605,11 @@ window.AUTO = AUTO;
   const st = document.createElement("style");
   st.textContent = `#autobar{position:fixed;left:0;right:0;bottom:0;height:6px;background:rgba(20,40,60,.18);z-index:60;display:none}
 #autobar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1971C2,#0CA678);transition:width .25s linear}
-#autoctl{position:fixed;right:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
+#autoctl{position:fixed;left:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
 #autoctl button{border:0;background:transparent;color:rgba(11,47,79,.55);width:20px;height:18px;font-size:10px;cursor:pointer;padding:0}
 #autoctl button:hover{color:#0b2f4f}
-#autocap{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:59;max-width:min(980px,86vw);text-align:center;background:rgba(11,47,79,.88);color:#fff;border-radius:12px;padding:10px 22px;font:600 19px Segoe UI,Arial,sans-serif;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .6s}
-#autocap.on{opacity:1}#autocap small{display:block;font-weight:400;font-size:14px;color:#cfe3f7;margin-top:2px}
-body.autoon #nav{opacity:.35;bottom:30px!important}`;
+#autocap{position:fixed;left:0;right:0;top:0;height:52px;z-index:59;display:none;align-items:center;gap:14px;padding:0 22px;background:#0b2f4f;color:#fff;font:600 19px Segoe UI,Arial,sans-serif;white-space:nowrap;overflow:hidden;box-sizing:border-box}#autocap small{font-weight:400;font-size:15px;color:#cfe3f7;overflow:hidden;text-overflow:ellipsis}body.autoon #autocap{display:flex}body.autoon #v{top:52px!important}body.autoon #fxp{bottom:34px}
+body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}body.autoon #card{top:66px!important}`;
   document.head.appendChild(st);
   const bar = document.createElement("div");
   bar.id = "autobar";
@@ -6536,15 +6624,23 @@ body.autoon #nav{opacity:.35;bottom:30px!important}`;
   document.body.appendChild(cap);
   ["pointerdown", "pointerup", "wheel"].forEach((t) => c.addEventListener(t, (e) => e.stopPropagation()));
 }
+let CAPKEEP = "";
 const autoCap = (h, sub) => {
   const c = document.getElementById("autocap");
-  if (!h) {
-    c.classList.remove("on");
-    return;
-  }
-  c.innerHTML = h + (sub ? `<small>${sub}</small>` : "");
-  c.classList.add("on");
+  if (h === null) h = CAPKEEP;
+  else CAPKEEP = h;
+  c.innerHTML = `<span>${h || ""}</span>` + (sub ? `<small>${sub}</small>` : "");
 };
+function autoLayout(on) {
+  TOPBAR = on ? 52 : 0;
+  lr.domElement.style.top = TOPBAR + "px";
+  renderer.setSize(innerWidth, VH());
+  lr.setSize(innerWidth, VH());
+  vo();
+}
+addEventListener("resize", () => {
+  if (TOPBAR) autoLayout(true);
+});
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const V = (a) => new THREE.Vector3(...a);
 function autoBuild() {
@@ -6558,7 +6654,7 @@ function autoBuild() {
     booth(true);
     showCard(false);
     startIntro();
-    autoCap(null);
+    autoCap("Sinuosity, Fractal Dimension and Meander Geometry of the Ping, Nan and Chao Phraya Rivers", "Interactive 3D model board");
   });
   // 2. themes, camera angles, day and night
   add(6, () => {
@@ -6608,7 +6704,7 @@ function autoBuild() {
   SEC.forEach((s, i) =>
     s.steps.forEach((st, k) =>
       add(st.timeline ? 15 : st.sine ? 12 : 8.5, () => {
-        autoCap(null);
+        autoCap(`Section ${i + 1} of ${SEC.length}: ${s.t}`, s.steps.length > 1 ? `Step ${k + 1} of ${s.steps.length}` : "");
         unfocus();
         if (k === 0) openSec(i);
         else {
@@ -6679,6 +6775,7 @@ function autoStart() {
   AUTO.t = 0;
   AUTO.i = -1;
   document.body.classList.add("autoon");
+  autoLayout(true);
   document.getElementById("autobar").style.display = "block";
   document.getElementById("autoctl").style.display = "flex";
   document.getElementById("autopause").textContent = "❚❚";
@@ -6690,8 +6787,8 @@ function autoStop() {
   TPLAY = false;
   FPLAY = false;
   playing = false;
-  autoCap(null);
   document.body.classList.remove("autoon");
+  autoLayout(false);
   document.getElementById("autobar").style.display = "none";
   document.getElementById("autoctl").style.display = "none";
   const b = document.getElementById("nauto");
