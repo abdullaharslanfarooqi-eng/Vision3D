@@ -4612,8 +4612,8 @@ const SEC = [
     steps: [0, 1, 2, 3, 4].map((i) => ({
       sc: "studio",
       cam: [
-        [420, 150, 300],
-        [420, 60, 0],
+        [490, 172, 475],
+        [490, 62, 0],
       ],
       L: { obj: 1 },
       obj: i + 1,
@@ -6516,11 +6516,12 @@ window.AUTO = AUTO;
   const st = document.createElement("style");
   st.textContent = `#autobar{position:fixed;left:0;right:0;bottom:0;height:6px;background:rgba(20,40,60,.18);z-index:60;display:none}
 #autobar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1971C2,#0CA678);transition:width .25s linear}
-#autoctl{position:fixed;left:14px;bottom:14px;z-index:61;display:none;align-items:center;gap:8px;background:rgba(255,255,255,.92);border:1px solid #d0d7e2;border-radius:10px;padding:5px 8px 5px 12px;font:600 13px Segoe UI,Arial,sans-serif;color:#0b2f4f;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-#autoctl button{border:0;background:#eef3f8;color:#0b2f4f;border-radius:7px;width:30px;height:26px;font-size:13px;cursor:pointer}
+#autoctl{position:fixed;right:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
+#autoctl button{border:0;background:transparent;color:rgba(11,47,79,.55);width:20px;height:18px;font-size:10px;cursor:pointer;padding:0}
+#autoctl button:hover{color:#0b2f4f}
 #autocap{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:59;max-width:min(980px,86vw);text-align:center;background:rgba(11,47,79,.88);color:#fff;border-radius:12px;padding:10px 22px;font:600 19px Segoe UI,Arial,sans-serif;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;transition:opacity .6s}
 #autocap.on{opacity:1}#autocap small{display:block;font-weight:400;font-size:14px;color:#cfe3f7;margin-top:2px}
-body.autoon #nav{opacity:.35}`;
+body.autoon #nav{opacity:.35;bottom:30px!important}`;
   document.head.appendChild(st);
   const bar = document.createElement("div");
   bar.id = "autobar";
@@ -6528,7 +6529,7 @@ body.autoon #nav{opacity:.35}`;
   document.body.appendChild(bar);
   const c = document.createElement("div");
   c.id = "autoctl";
-  c.innerHTML = `<span>Auto presentation</span><span id="autotime">0:00 / 0:00</span><button id="autopause" title="Pause">❚❚</button><button id="autostop" title="Stop">✕</button>`;
+  c.innerHTML = `<span id="autotime">0:00 / 0:00</span><button id="autopause" title="Pause">❚❚</button><button id="autostop" title="Stop">✕</button>`;
   document.body.appendChild(c);
   const cap = document.createElement("div");
   cap.id = "autocap";
@@ -6559,28 +6560,41 @@ function autoBuild() {
     startIntro();
     autoCap(null);
   });
-  // 2. a slow look around the whole display
-  add(5.5, () => {
-    autoCap("The whole project on one board", "Three rivers meet at Pak Nam Pho and form the Chao Phraya");
-    camTo([[-330, 260, 330], [0, 95, 0]]);
-  });
-  add(5.5, () => camTo([[330, 260, 330], [0, 95, 0]]));
+  // 2. themes, camera angles, day and night
   add(6, () => {
-    autoCap("View from above", "The Ping (orange), the Nan (blue) and the Chao Phraya (green), traced every 20 m");
-    camTo(BIRD);
+    autoCap("Fields background", "Farmland, trees and villages along the rivers");
+    camTo([[-430, 320, 430], [0, 100, 0]]);
   });
-  // 3. backgrounds
   add(6, () => {
     setBG("sat");
     autoCap("Satellite background", "The rivers drawn on real satellite images");
+    camTo([[430, 310, 420], [0, 100, 0]]);
+  });
+  add(6, () => {
+    autoCap("View from above", "The Ping (orange), the Nan (blue) and the Chao Phraya (green), traced every 20 m");
+    camTo(BIRD);
   });
   add(6, () => {
     setBG("map");
     autoCap("Map background", "A clean map that shows the shape of each river clearly");
   });
-  add(4, () => {
+  add(6, () => {
+    autoCap("Map background from the side");
+    camTo([[-470, 210, 230], [0, 95, 0]]);
+  });
+  add(6, () => {
+    setBG("sat");
+    setNight(true);
+    autoCap("The board at night", "Glowing rivers and the lights of Nakhon Sawan and Pak Nam Pho");
+    camTo([[-400, 300, 420], [0, 100, 0]]);
+  });
+  add(5, () => {
     setBG("fields");
-    autoCap("Fields background", "Farmland, trees and villages along the rivers");
+    camTo([[410, 290, 410], [0, 100, 0]]);
+  });
+  add(5, () => {
+    setNight(false);
+    autoCap("Back to daylight", "Ten numbered models on the board show the main results");
     camTo(FRONT);
   });
   // 4. the ten models on the board
@@ -6645,13 +6659,7 @@ function autoBuild() {
     autoCap("Tool 3: flood mode", "How far the water spreads from the three rivers");
     fxOpen("flood");
   });
-  add(6, () => {
-    fxClose();
-    setNight(true);
-    autoCap("Tool 4: day and night", "The lights of Nakhon Sawan and Pak Nam Pho");
-    camTo([[-260, 230, 300], [0, 95, 0]]);
-  });
-  add(6, () => camTo([[260, 230, 300], [0, 95, 0]]));
+  add(1, () => fxClose());
   // 7. closing
   add(9, () => {
     setNight(false);
