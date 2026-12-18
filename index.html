@@ -6826,7 +6826,7 @@ function autoBuild() {
   });
   // 4. the ten models on the board
   SEC.forEach((s, i) =>
-    add(6.5, () => {
+    add(6, () => {
       autoCap(s.t, `Model ${i + 1} of ${SEC.length} on the board`);
       focusMod(i);
     }),
@@ -6834,7 +6834,7 @@ function autoBuild() {
   // 5. every section in 3D, step by step
   SEC.forEach((s, i) =>
     s.steps.forEach((st, k) =>
-      add(st.timeline ? 15 : st.sine ? 12 : 8.5, () => {
+      add(s.t === "Objectives" ? 4 : st.timeline ? 14 : st.sine ? 11 : 8, () => {
         autoCap(null);
         unfocus();
         if (k === 0) openSec(i);
@@ -6871,7 +6871,7 @@ function autoBuild() {
     msClick(P[330][0], P[330][1]);
     camTo([[2, 175, 100], [22, 84, 60]]);
   }, { pre: () => { fxOpen("measure"); const P = MR.Nan.P; msClick(P[150][0], P[150][1]); } });
-  add(24, () => {
+  add(22, () => {
     fxClose();
     autoCap("Tool 2: river time machine", "2006 to 2080: loop 4 may be cut off around 2082");
     fxOpen("time");
@@ -6882,14 +6882,14 @@ function autoBuild() {
       if (b) b.textContent = "❚❚ Pause";
     }, 1500);
   });
-  add(16, () => {
+  add(14, () => {
     fxClose();
     autoCap("Tool 3: flood mode", "How far the water spreads from the three rivers");
     fxOpen("flood");
   });
   add(1, () => fxClose());
   // 7. closing
-  add(9, () => {
+  add(7, () => {
     setNight(false);
     booth();
     showCard(false);
