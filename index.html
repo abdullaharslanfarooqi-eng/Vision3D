@@ -6645,7 +6645,7 @@ window.AUTO = AUTO;
 #autobar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1971C2,#0CA678);transition:width .25s linear}
 #autoctl{position:fixed;left:10px;bottom:9px;z-index:61;display:none;align-items:center;gap:4px;background:transparent;font:500 11px Segoe UI,Arial,sans-serif;color:rgba(11,47,79,.6)}
 #autoctl button{border:0;background:transparent;color:rgba(11,47,79,.55);width:20px;height:18px;font-size:10px;cursor:pointer;padding:0}
-#autoctl button:hover{color:#0b2f4f}
+#autoctl button:hover{color:#0b2f4f}#autoctl #autoloop.on{color:#1971C2;font-weight:700}
 #autocap{position:fixed;left:16px;top:16px;z-index:59;max-width:360px;background:rgba(255,255,255,.95);border-radius:12px;padding:10px 16px 11px;box-shadow:0 6px 22px rgba(11,47,79,.18);font:700 17px Segoe UI,Arial,sans-serif;color:#0b2f4f;line-height:1.25;opacity:0;transition:opacity .5s;pointer-events:none}#autocap.on{opacity:1}#autocap.dark{background:#0b2f4f;color:#fff;font-size:26px;padding:14px 26px 15px;max-width:520px}#autocap.dark small{color:#cfe3f7;font-size:15px}#autocap small{display:block;margin-top:3px;font-weight:400;font-size:13.5px;color:#5c6b7a;line-height:1.35}body.autoon #fxp{bottom:34px}
 body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}`;
   document.head.appendChild(st);
@@ -6655,7 +6655,7 @@ body.autoon #nav{opacity:.35}body.autoon #satcred{bottom:26px}`;
   document.body.appendChild(bar);
   const c = document.createElement("div");
   c.id = "autoctl";
-  c.innerHTML = `<span id="autotime">0:00 / 0:00</span><button id="autopause" title="Pause">❚❚</button><button id="autostop" title="Stop">✕</button>`;
+  c.innerHTML = `<span id="autotime">0:00 / 0:00</span><button id="autoloop" title="Repeat when finished">↻</button><button id="autopause" title="Pause">❚❚</button><button id="autostop" title="Stop">✕</button>`;
   document.body.appendChild(c);
   const cap = document.createElement("div");
   cap.id = "autocap";
@@ -6987,6 +6987,51 @@ document.getElementById("autopause").onclick = (e) => {
   bar.addEventListener("pointercancel", up);
   ["pointerup", "wheel", "click"].forEach((t) => bar.addEventListener(t, (e) => e.stopPropagation()));
 }
+AUTO.loop = true;
+{
+  const lb = document.getElementById("autoloop");
+  lb.classList.add("on");
+  lb.onclick = (e) => {
+    e.stopPropagation();
+    AUTO.loop = !AUTO.loop;
+    lb.classList.toggle("on", AUTO.loop);
+  };
+}
+// when the board sits inside the TIESF slides: the slides start and stop Auto Mode, and arrow keys go back to the slides
+if (window.self !== window.top) {
+  document.body.classList.add("embedded");
+  {
+    const st = document.createElement("style");
+    st.textContent = "body.embedded #nav,body.embedded #satcred{display:none!important}";
+    document.head.appendChild(st);
+    setTimeout(() => window.__shot && __shot.hideQR(true), 500);
+  }
+  addEventListener("message", (e) => {
+    const d = e.data || {};
+    if (d.type !== "auto") return;
+    if (d.on) {
+      if (AUTO.on) autoStop();
+      autoStart();
+    } else if (AUTO.on) {
+      autoStop();
+      fxClose();
+      if (NIGHT) setNight(false);
+      booth(true);
+    }
+  });
+  addEventListener(
+    "keydown",
+    (e) => {
+      const k = e.key;
+      if (["ArrowRight", "ArrowLeft", "PageDown", "PageUp", " "].includes(k)) {
+        e.preventDefault();
+        e.stopPropagation();
+        parent.postMessage({ type: "nav", dir: ["ArrowLeft", "PageUp"].includes(k) ? -1 : 1 }, "*");
+      }
+    },
+    true,
+  );
+}
 window.__auto = autoStart;
 FXT.push((dt) => {
   if (!AUTO.on || AUTO.paused) return;
@@ -7002,6 +7047,12 @@ FXT.push((dt) => {
     acc += AUTO.steps[idx].d;
   }
   if (idx >= AUTO.steps.length) {
+    if (AUTO.loop) {
+      AUTO.t = 0;
+      AUTO.i = -1;
+      AUTO.seek = true;
+      return;
+    }
     autoStop();
     return;
   }
